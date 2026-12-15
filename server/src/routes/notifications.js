@@ -214,7 +214,8 @@ router.post('/', async (req, res) => {
 router.get('/', async (req, res) => {
     const page    = Math.max(1, parseInt(req.query.page ?? '1'))
     const limit   = Math.min(100, Math.max(1, parseInt(req.query.limit ?? '50')))
-    const offset  = (page - 1) * limit
+    const before  = req.query.before || null
+    const offset  = before ? 0 : (page - 1) * limit
     const device  = req.query.device  || null
     const pkg     = req.query.package || null
     const search  = req.query.search  || null
@@ -224,6 +225,11 @@ router.get('/', async (req, res) => {
 
     const conditions = [archived ? 'n.is_archived = TRUE' : 'n.is_archived = FALSE']
     const params = []
+
+    if (before) {
+        params.push(before)
+        conditions.push(`n.posted_at < date_trunc('minute', $${params.length}::timestamptz)`)
+    }
 
     if (device) {
         params.push(device)

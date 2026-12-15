@@ -1248,10 +1248,11 @@ function mediaAction(n){
   }
 }
 function sortItems(){notifs.sort((a,b)=>new Date(itemTime(b))-new Date(itemTime(a)))}
+function updateOldestCursor(){let min=null;for(const n of notifs){const t=new Date(itemTime(n)).getTime();if(!Number.isNaN(t)&&(!min||t<min))min=t}oldestLoadedAt=min?new Date(min).toISOString():null}
 
 // ── State ─────────────────────────────────────
 let notifs=[],appFilter=null,searchQ='',timeFilter='all',unreadOnly=false,typedOnly=false
-let page=1,totalCount=0,hasMore=false,newPending=0
+let page=1,totalCount=0,hasMore=false,newPending=0,oldestLoadedAt=null
 let appCounts={},selectMode=false,selectedIds=new Set()
 let currentGroups=[],userToggledDays=new Set(),expandedGroups=new Set()
 let activeTab='all'
@@ -1570,9 +1571,32 @@ function buildRow(n){
 }
 
 // ── Render feed ───────────────────────────────
+function captureFeedAnchor(feed){
+  const fr=feed.getBoundingClientRect()
+  let best=null
+  for(const el of feed.querySelectorAll('.cr[data-id]')){
+    if(el.classList.contains('out'))continue
+    const r=el.getBoundingClientRect()
+    if(r.bottom<=fr.top+2||r.top>=fr.bottom-2)continue
+    const offset=r.top-fr.top
+    if(!best||Math.abs(offset)<Math.abs(best.offset))best={id:el.dataset.id,offset}
+  }
+  return best
+}
+function restoreFeedScroll(feed,anchor,prevH,prevTop){
+  requestAnimationFrame(()=>{
+    if(anchor){
+      const row=[...feed.querySelectorAll('.cr[data-id]')].find(el=>el.dataset.id===anchor.id)
+      if(row){feed.scrollTop=Math.max(0,feed.scrollTop+row.getBoundingClientRect().top-feed.getBoundingClientRect().top-anchor.offset);return}
+    }
+    if(prevH)feed.scrollTop=Math.max(0,prevTop+(feed.scrollHeight-prevH))
+  })
+}
 function renderFeed(){
   const feed=document.getElementById('feed'),vis=visibleItems()
   const prevH=feed.scrollHeight,prevTop=feed.scrollTop
+  const anchor=captureFeedAnchor(feed)
+  updateOldestCursor()
   const wasAtBottom=!prevH||feed.scrollHeight-feed.scrollTop-feed.clientHeight<120
   if(!vis.length){
     const msg=savedMode?'No saved items':archiveMode?'Archive is empty':typedOnly?'No typed texts':unreadOnly?'No unread notifications':notifs.length?'No results':'No notifications yet'
@@ -1600,7 +1624,7 @@ function renderFeed(){
   feed.innerHTML=html;updateSelUI()
 
   if(scrollToBottom&&wasAtBottom) requestAnimationFrame(()=>feed.scrollTop=feed.scrollHeight)
-  else if(prevH) requestAnimationFrame(()=>{feed.scrollTop=Math.max(0,prevTop+(feed.scrollHeight-prevH))})
+  else restoreFeedScroll(feed,anchor,prevH,prevTop)
   initTopObserver()
   if(!selectMode) requestAnimationFrame(initSwipeHandlers)
 }
@@ -1682,7 +1706,7 @@ function rebuildAppCounts(){
 // ── Load ──────────────────────────────────────
 async function load(reset=false){
   if(reset&&loading&&!loadingMore)return
-  if(reset){page=1;notifs=[]}
+  if(reset){page=1;notifs=[];oldestLoadedAt=null}
   const token=++loadToken
   const showSpinner=reset&&!loadingMore
   const refreshBtn=document.getElementById('refreshBtn')
@@ -1692,9 +1716,10 @@ async function load(reset=false){
     if(feed)feed.innerHTML=`<div class="top-loading"><div class="tl-spin"></div></div>`
     refreshBtn?.classList.add('busy')
   }
-  const p=new URLSearchParams({page,limit:PAGE_LIMITS.notif})
-  const tp=new URLSearchParams({limit:PAGE_LIMITS.text,offset:(page-1)*PAGE_LIMITS.text})
-  const mp=new URLSearchParams({page,limit:PAGE_LIMITS.media})
+  const p=new URLSearchParams({page:1,limit:PAGE_LIMITS.notif})
+  const tp=new URLSearchParams({limit:PAGE_LIMITS.text,offset:0})
+  const mp=new URLSearchParams({page:1,limit:PAGE_LIMITS.media})
+  if(!reset&&oldestLoadedAt)for(const q of [p,tp,mp])q.set('before',oldestLoadedAt)
   for(const q of [p,tp,mp]){
     if(appFilter)q.set('package',appFilter)
     if(searchQ)q.set('search',searchQ)
@@ -1724,7 +1749,7 @@ async function load(reset=false){
     }else{
       notifs=[...notifs,...rows,...extra]
     }
-    sortItems()
+    sortItems();updateOldestCursor()
     totalCount=json.pagination?.total??notifs.length
     renderAppLists();renderFeed();loadFavorites();loadAppCounts()
     sseGapMarker=''
@@ -1736,9 +1761,9 @@ async function load(reset=false){
   }
 }
 async function loadMore(){
-  if(loadingMore||!hasMore||loading)return
+  if(loadingMore||!hasMore||loading||!oldestLoadedAt)return
   loadingMore=true;scrollToBottom=false
-  page++;try{await load(false)}finally{requestAnimationFrame(()=>{loadingMore=false;scrollToBottom=true})}
+  try{await load(false)}finally{requestAnimationFrame(()=>{loadingMore=false;scrollToBottom=true})}
 }
 function doRefresh(){
   if(loading)return

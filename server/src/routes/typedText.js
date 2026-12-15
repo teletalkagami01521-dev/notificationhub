@@ -121,7 +121,8 @@ router.post('/', async (req, res) => {
 // GET /api/typed-text — paginated history for later usage
 router.get('/', async (req, res) => {
     const limit  = Math.min(200, Math.max(1, parseInt(req.query.limit ?? '50')))
-    const offset = Math.max(0, parseInt(req.query.offset ?? '0'))
+    const before = req.query.before || null
+    const offset = before ? 0 : Math.max(0, parseInt(req.query.offset ?? '0'))
     const device = req.query.device  || null
     const pkg    = req.query.package || null
     const search = req.query.search  || null
@@ -129,6 +130,11 @@ router.get('/', async (req, res) => {
 
     const conditions = [archived ? 'is_archived = TRUE' : 'is_archived = FALSE']
     const params = []
+
+    if (before) {
+        params.push(before)
+        conditions.push(`captured_at < date_trunc('minute', $${params.length}::timestamptz)`)
+    }
 
     if (device) {
         params.push(device)
