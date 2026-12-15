@@ -220,8 +220,9 @@ router.get('/', async (req, res) => {
     const search  = req.query.search  || null
     const unread  = req.query.unread === 'true' ? true : null
     const raw     = req.query.raw === 'true'
+    const archived = req.query.archived === 'true'
 
-    const conditions = ['n.is_archived = FALSE']
+    const conditions = [archived ? 'n.is_archived = TRUE' : 'n.is_archived = FALSE']
     const params = []
 
     if (device) {
@@ -361,6 +362,19 @@ router.patch('/archive', async (req, res) => {
     }
 })
 
+// PATCH /api/notifications/restore — bulk restore archived notifications
+router.patch('/restore', async (req, res) => {
+    const ids = normalizeIds(req.body?.ids)
+    if (!ids) return res.status(400).json({ error: 'ids array required' })
+    try {
+        await db.query('UPDATE notifications SET is_archived = FALSE WHERE id = ANY($1::bigint[])', [ids])
+        broadcast('notification:restored', { ids })
+        return res.json({ status: 'ok', updated: ids.length })
+    } catch (err) {
+        return res.status(500).json({ error: err.message })
+    }
+})
+
 // PATCH /api/notifications/:id/read
 router.patch('/:id/read', async (req, res) => {
     try {
@@ -377,6 +391,17 @@ router.patch('/:id/archive', async (req, res) => {
     try {
         await db.query('UPDATE notifications SET is_archived = TRUE WHERE id = $1', [req.params.id])
         broadcast('notification:archived', { ids: [String(req.params.id)] })
+        return res.json({ status: 'ok' })
+    } catch (err) {
+        return res.status(500).json({ error: err.message })
+    }
+})
+
+// PATCH /api/notifications/:id/restore
+router.patch('/:id/restore', async (req, res) => {
+    try {
+        await db.query('UPDATE notifications SET is_archived = FALSE WHERE id = $1', [req.params.id])
+        broadcast('notification:restored', { ids: [String(req.params.id)] })
         return res.json({ status: 'ok' })
     } catch (err) {
         return res.status(500).json({ error: err.message })
@@ -418,6 +443,7 @@ router.delete('/', async (req, res) => {
             [ids]
         )
         const result = await db.query('DELETE FROM notifications WHERE id = ANY($1::bigint[])', [ids])
+        await db.query("DELETE FROM favorites WHERE item_key = 'n' AND item_id = ANY($1::bigint[])", [ids])
         // Fire-and-forget Cloudinary cleanup
         imgResult.rows.forEach(row => deleteImage(row.image_url))
         broadcast('notification:deleted', { ids })
@@ -458,6 +484,7 @@ router.delete('/:id', async (req, res) => {
         )
         const url = result.rows[0]?.image_url
         const del = await db.query('DELETE FROM notifications WHERE id = $1', [req.params.id])
+        await db.query("DELETE FROM favorites WHERE item_key = 'n' AND item_id = $1", [req.params.id])
         if (url) deleteImage(url)
         broadcast('notification:deleted', { ids: [req.params.id] })
         return res.json({ deleted: del.rowCount })

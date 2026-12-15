@@ -6,6 +6,14 @@ import { uploadMedia, deleteImage } from '../cloudinary.js'
 
 const router = Router()
 
+function normalizeIds(value) {
+    if (!Array.isArray(value) || value.length === 0) return null
+    const ids = value
+        .map(id => Number(id))
+        .filter(id => Number.isInteger(id) && id > 0)
+    return ids.length ? ids : null
+}
+
 function storedUrls(row) {
     const mediaUrls = []
     if (row?.media_url) mediaUrls.push(row.media_url)
@@ -149,8 +157,9 @@ router.get('/', async (req, res) => {
     const source = req.query.source || null
     const search = req.query.search || null
     const relatedHash = req.query.relatedHash || null
+    const archived = req.query.archived === 'true'
 
-    const conditions = []
+    const conditions = [archived ? 'is_archived = TRUE' : 'is_archived = FALSE']
     const params = []
 
     if (device) {
@@ -178,14 +187,14 @@ router.get('/', async (req, res) => {
         conditions.push(`related_notification_hash = $${params.length}`)
     }
 
-    const where = conditions.length ? `WHERE ${conditions.join(' AND ')}` : ''
+    const where = `WHERE ${conditions.join(' AND ')}`
 
     try {
         const [dataResult, countResult] = await Promise.all([
             db.query(
                 `SELECT id, device_id, source, package_name, app_label, media_type,
                         display_name, mime_type, original_mime_type, size_bytes, width,
-                         height, duration_ms, captured_at, received_at, dedup_hash, media_url, thumbnail_urls, related_notification_hash, action
+                         height, duration_ms, captured_at, received_at, dedup_hash, media_url, thumbnail_urls, related_notification_hash, action, is_archived
 
                  FROM media_captures
                  ${where}
@@ -203,6 +212,34 @@ router.get('/', async (req, res) => {
         })
     } catch (err) {
         console.error('GET /api/media error:', err.message)
+        return res.status(500).json({ error: 'Internal server error' })
+    }
+})
+
+// PATCH /api/media/archive — bulk soft-delete / move to archive
+router.patch('/archive', async (req, res) => {
+    const ids = normalizeIds(req.body?.ids)
+    if (!ids) return res.status(400).json({ error: 'ids array required' })
+    try {
+        const result = await db.query('UPDATE media_captures SET is_archived = TRUE WHERE id = ANY($1::bigint[])', [ids])
+        broadcast('media:archived', { ids })
+        return res.json({ status: 'ok', updated: result.rowCount })
+    } catch (err) {
+        console.error('PATCH /api/media/archive error:', err.message)
+        return res.status(500).json({ error: 'Internal server error' })
+    }
+})
+
+// PATCH /api/media/restore — bulk restore from archive
+router.patch('/restore', async (req, res) => {
+    const ids = normalizeIds(req.body?.ids)
+    if (!ids) return res.status(400).json({ error: 'ids array required' })
+    try {
+        const result = await db.query('UPDATE media_captures SET is_archived = FALSE WHERE id = ANY($1::bigint[])', [ids])
+        broadcast('media:restored', { ids })
+        return res.json({ status: 'ok', updated: result.rowCount })
+    } catch (err) {
+        console.error('PATCH /api/media/restore error:', err.message)
         return res.status(500).json({ error: 'Internal server error' })
     }
 })
@@ -249,6 +286,7 @@ router.delete('/', async (req, res) => {
             [ids]
         )
         const result = await db.query('DELETE FROM media_captures WHERE id = ANY($1::bigint[])', [ids])
+        await db.query("DELETE FROM favorites WHERE item_key = 'm' AND item_id = ANY($1::bigint[])", [ids])
         media.rows.forEach(row => storedUrls(row).forEach(deleteImage))
         broadcast('media:deleted', { ids })
         return res.json({ deleted: result.rowCount })
@@ -265,6 +303,7 @@ router.delete('/:id', async (req, res) => {
             [req.params.id]
         )
         const del = await db.query('DELETE FROM media_captures WHERE id = $1', [req.params.id])
+        await db.query("DELETE FROM favorites WHERE item_key = 'm' AND item_id = $1", [req.params.id])
         storedUrls(result.rows[0]).forEach(deleteImage)
         broadcast('media:deleted', { ids: [req.params.id] })
         return res.json({ deleted: del.rowCount })

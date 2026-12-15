@@ -14,6 +14,14 @@ const IGNORED_TYPED_TEXT = new Set([
 ])
 const TARGET_INHERIT_MINUTES = 90
 
+function normalizeIds(value) {
+    if (!Array.isArray(value) || value.length === 0) return null
+    const ids = value
+        .map(id => Number(id))
+        .filter(id => Number.isInteger(id) && id > 0)
+    return ids.length ? ids : null
+}
+
 function normalizeTypedText(value) {
     return String(value ?? '').trim().toLowerCase().replace(/\s+/g, ' ').replace(/[.!?…]+$/g, '')
 }
@@ -47,6 +55,7 @@ router.post('/', async (req, res) => {
                     `SELECT target_name
                        FROM typed_text
                       WHERE device_id = $1 AND package_name = $2
+                        AND is_archived = FALSE
                         AND coalesce(target_name, '') <> ''
                         AND captured_at >= $3::timestamptz - make_interval(mins => $4)
                         AND captured_at < $3::timestamptz
@@ -116,8 +125,9 @@ router.get('/', async (req, res) => {
     const device = req.query.device  || null
     const pkg    = req.query.package || null
     const search = req.query.search  || null
+    const archived = req.query.archived === 'true'
 
-    const conditions = []
+    const conditions = [archived ? 'is_archived = TRUE' : 'is_archived = FALSE']
     const params = []
 
     if (device) {
@@ -133,7 +143,7 @@ router.get('/', async (req, res) => {
         conditions.push(`(text ILIKE $${params.length} OR target_name ILIKE $${params.length} OR app_label ILIKE $${params.length} OR package_name ILIKE $${params.length} OR raw_app_label ILIKE $${params.length} OR resolved_app_label ILIKE $${params.length})`)
     }
 
-    const where = conditions.length ? `WHERE ${conditions.join(' AND ')}` : ''
+    const where = `WHERE ${conditions.join(' AND ')}`
 
     try {
         const [dataResult, countResult] = await Promise.all([
@@ -141,7 +151,7 @@ router.get('/', async (req, res) => {
                 `SELECT id, device_id, package_name, app_label, target_name, raw_package, raw_app_label,
                         resolved_package, resolved_app_label, attribution_source, attribution_confidence,
                         target_source, class_name, view_id, hint_text, content_description,
-                        input_type, event_type, text, captured_at, received_at
+                        input_type, event_type, text, captured_at, received_at, is_archived
                  FROM typed_text
                  ${where}
                  ORDER BY captured_at DESC, received_at DESC
@@ -162,12 +172,41 @@ router.get('/', async (req, res) => {
     }
 })
 
+// PATCH /api/typed-text/archive — bulk soft-delete / move to archive
+router.patch('/archive', async (req, res) => {
+    const ids = normalizeIds(req.body?.ids)
+    if (!ids) return res.status(400).json({ error: 'ids array required' })
+    try {
+        const result = await db.query('UPDATE typed_text SET is_archived = TRUE WHERE id = ANY($1::bigint[])', [ids])
+        broadcast('typedtext:archived', { ids })
+        return res.json({ status: 'ok', updated: result.rowCount })
+    } catch (err) {
+        console.error('PATCH /api/typed-text/archive error:', err.message)
+        return res.status(500).json({ error: 'Internal server error' })
+    }
+})
+
+// PATCH /api/typed-text/restore — bulk restore from archive
+router.patch('/restore', async (req, res) => {
+    const ids = normalizeIds(req.body?.ids)
+    if (!ids) return res.status(400).json({ error: 'ids array required' })
+    try {
+        const result = await db.query('UPDATE typed_text SET is_archived = FALSE WHERE id = ANY($1::bigint[])', [ids])
+        broadcast('typedtext:restored', { ids })
+        return res.json({ status: 'ok', updated: result.rowCount })
+    } catch (err) {
+        console.error('PATCH /api/typed-text/restore error:', err.message)
+        return res.status(500).json({ error: 'Internal server error' })
+    }
+})
+
 // DELETE /api/typed-text — bulk hard-delete by id list
 router.delete('/', async (req, res) => {
     const { ids } = req.body ?? {}
     if (!Array.isArray(ids) || ids.length === 0) return res.status(400).json({ error: 'ids array required' })
     try {
         const result = await db.query('DELETE FROM typed_text WHERE id = ANY($1::bigint[])', [ids])
+        await db.query("DELETE FROM favorites WHERE item_key = 't' AND item_id = ANY($1::bigint[])", [ids])
         broadcast('typedtext:deleted', { ids })
         return res.json({ deleted: result.rowCount })
     } catch (err) {

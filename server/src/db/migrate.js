@@ -7,6 +7,7 @@ export async function migrate() {
     await db.query(`ALTER TABLE notifications ADD COLUMN IF NOT EXISTS chat_body TEXT`)
     await db.query(`ALTER TABLE notifications ADD COLUMN IF NOT EXISTS image_source TEXT`)
     await db.query(`ALTER TABLE notifications ADD COLUMN IF NOT EXISTS photo_intent BOOLEAN NOT NULL DEFAULT false`)
+    await db.query(`ALTER TABLE notifications ADD COLUMN IF NOT EXISTS is_archived BOOLEAN NOT NULL DEFAULT false`)
     await db.query(`ALTER TABLE notifications ADD COLUMN IF NOT EXISTS related_notification_hash TEXT`)
     for (const column of [
         'notification_key TEXT',
@@ -21,6 +22,8 @@ export async function migrate() {
         await db.query(`ALTER TABLE notifications ADD COLUMN IF NOT EXISTS ${column}`)
     }
     await db.query(`ALTER TABLE typed_text ADD COLUMN IF NOT EXISTS target_name TEXT NOT NULL DEFAULT ''`)
+    await db.query(`ALTER TABLE typed_text ADD COLUMN IF NOT EXISTS is_archived BOOLEAN NOT NULL DEFAULT false`)
+    await db.query(`CREATE INDEX IF NOT EXISTS idx_typed_archived ON typed_text (is_archived, captured_at DESC)`)
     await db.query(`ALTER TABLE typed_text ADD COLUMN IF NOT EXISTS raw_package TEXT NOT NULL DEFAULT ''`)
     await db.query(`ALTER TABLE typed_text ADD COLUMN IF NOT EXISTS raw_app_label TEXT NOT NULL DEFAULT ''`)
     await db.query(`ALTER TABLE typed_text ADD COLUMN IF NOT EXISTS resolved_package TEXT`)
@@ -43,6 +46,8 @@ export async function migrate() {
     await db.query(`CREATE INDEX IF NOT EXISTS idx_media_timeline ON media_captures (device_id, captured_at DESC)`)
     await db.query(`ALTER TABLE media_captures ADD COLUMN IF NOT EXISTS related_notification_hash TEXT`)
     await db.query(`ALTER TABLE media_captures ADD COLUMN IF NOT EXISTS action TEXT`)
+    await db.query(`ALTER TABLE media_captures ADD COLUMN IF NOT EXISTS is_archived BOOLEAN NOT NULL DEFAULT false`)
+    await db.query(`CREATE INDEX IF NOT EXISTS idx_media_archived ON media_captures (is_archived, captured_at DESC)`)
     await db.query(`CREATE INDEX IF NOT EXISTS idx_media_related_notification ON media_captures (related_notification_hash)`)
     await db.query(`ALTER TABLE app_status ADD COLUMN IF NOT EXISTS listener_connected BOOLEAN NOT NULL DEFAULT false`)
     await db.query(`ALTER TABLE app_status ADD COLUMN IF NOT EXISTS foreground_service_running BOOLEAN NOT NULL DEFAULT false`)

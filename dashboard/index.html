@@ -227,11 +227,12 @@ header{
 #feed.sel .cr.typed.selected .bubble{filter:brightness(.8)}
 
 /* Bubble header row */
-.bh{display:flex;align-items:center;gap:5px;margin-bottom:4px}
-.bname{font-size:11px;font-weight:700;color:var(--accent);letter-spacing:.01em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.bh{display:flex;align-items:center;gap:5px;margin-bottom:4px;flex-wrap:wrap;min-width:0}
+.bname{font-size:11px;font-weight:700;color:var(--accent);letter-spacing:.01em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;max-width:100%;flex:0 1 auto}
 .cr.typed .bname{color:rgba(255,255,255,.75)}
 .btime{font-size:11px;color:var(--muted);margin-left:auto;font-variant-numeric:tabular-nums;white-space:nowrap;flex-shrink:0}
-.msrc{font-size:10px;color:var(--muted);background:rgba(255,255,255,.07);padding:1px 6px;border-radius:50px;white-space:nowrap;flex-shrink:0}
+.msrc{font-size:10px;color:var(--muted);background:rgba(255,255,255,.07);padding:1px 6px;border-radius:50px;white-space:normal;overflow-wrap:anywhere;flex:0 1 auto;max-width:100%}
+
 .cr.typed .btime{color:rgba(255,255,255,.65)}
 .cr.unread .btime{color:var(--accent);font-weight:600}
 /* Bubble body text */
@@ -312,6 +313,37 @@ header{
   display:flex;align-items:center;justify-content:center;line-height:1;
 }
 .bntab-pill:empty{display:none}
+
+/* ── Privacy curtain ─────────────────────────── */
+.maskfab{
+  position:fixed;right:max(14px,env(safe-area-inset-right,0px));
+  bottom:calc(72px + env(safe-area-inset-bottom,0px));
+  width:44px;height:44px;border-radius:50%;z-index:34;
+  display:grid;place-items:center;color:var(--muted);
+  background:var(--surf);border:1px solid var(--bord);
+  box-shadow:0 8px 24px rgba(0,0,0,.28);
+  transition:background .1s,color .1s,transform .1s;
+}
+.maskfab:active{background:var(--surf2);transform:scale(.96)}
+@media(hover:hover){.maskfab:hover{background:var(--surf2);color:var(--fg)}}
+@media(min-width:768px){
+  .maskfab{right:max(22px,env(safe-area-inset-right,0px));bottom:max(22px,env(safe-area-inset-bottom,0px))}
+}
+.curtain{
+  position:fixed;inset:0;z-index:9997;display:flex;align-items:center;justify-content:center;
+  padding:32px;background:rgba(8,10,14,.985);color:#f4f7fb;
+  touch-action:none;user-select:none;-webkit-user-select:none;overscroll-behavior:none;
+  transition:transform .24s cubic-bezier(.2,.8,.2,1),opacity .24s ease;
+  backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+}
+.curtain[hidden]{display:none!important}
+.curtain.drag{transition:none}
+.curtain.dismiss{transform:translateY(-100%);opacity:.2}
+.curtain-inner{display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;pointer-events:none}
+.curtain-icon{width:62px;height:62px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14)}
+.curtain-title{font-size:20px;font-weight:800;letter-spacing:-.03em}
+.curtain-sub{font-size:13px;color:rgba(244,247,251,.6)}
+.curtain-grip{width:46px;height:5px;border-radius:99px;background:rgba(255,255,255,.26);margin-top:8px}
 
 /* ── Select bar ─────────────────────────────── */
 .selbar{
@@ -579,8 +611,8 @@ header{
 .galtags{position:absolute;left:5px;top:5px;z-index:3;display:flex;flex-wrap:wrap;gap:4px;
   max-width:calc(100% - 72px)}
 .galtag{background:rgba(0,0,0,.7);color:#fff;border-radius:50px;padding:3px 7px;
-  font-size:10px;font-weight:700;line-height:1;max-width:100%;overflow:hidden;
-  text-overflow:ellipsis;white-space:nowrap;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+  font-size:10px;font-weight:700;line-height:1.25;max-width:100%;white-space:normal;
+  overflow-wrap:anywhere;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 .galtag.soft{background:rgba(59,130,246,.72)}
 .gvid{position:absolute;bottom:5px;left:5px;z-index:2;background:rgba(0,0,0,.68);color:#fff;border-radius:50px;padding:2px 6px;font-size:10px;font-weight:700;display:flex;align-items:center;gap:3px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 .galframes{position:absolute;right:4px;bottom:4px;z-index:2;display:flex;gap:2px;max-width:72%}
@@ -621,7 +653,7 @@ header{
 .ib.on{color:var(--warn);background:var(--abg)}
 .favmark{color:var(--warn);font-size:12px;line-height:1;flex-shrink:0}
 .btarget{font-size:10px;font-weight:600;color:rgba(255,255,255,.75);background:rgba(0,0,0,.16);
-  border-radius:50px;padding:1px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:110px}
+  border-radius:50px;padding:1px 6px;white-space:normal;overflow-wrap:anywhere;max-width:100%;flex:0 1 auto;vertical-align:bottom}
 .repeat-toggle{font-family:inherit;border:0;cursor:pointer;touch-action:manipulation}
 .repeat-toggle.on{background:var(--accent);color:#fff}
 .repeat-panel{position:relative;z-index:1;margin:0 max(14px,env(safe-area-inset-right,0px)) 6px calc(max(14px,env(safe-area-inset-left,0px)) + 46px);
@@ -670,7 +702,36 @@ header{
 @media(max-width:360px){
   .galtag{font-size:8.5px;padding:2px 5px}
 }
+.auth{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:24px;background:radial-gradient(circle at 50% 0%,#1d2a44 0%,var(--bg) 55%)}
+.auth[hidden]{display:none}
+.auth-card{width:min(380px,100%);padding:28px 24px 24px;border:1px solid var(--bord);border-radius:20px;background:var(--surf);box-shadow:0 24px 80px rgba(0,0,0,.45)}
+.auth-logo{font-size:24px;font-weight:800;letter-spacing:-.04em;text-align:center}
+.auth-sub{margin:6px 0 22px;color:var(--muted);font-size:12.5px;text-align:center}
+.auth-field{display:block;margin:0 0 14px}
+.auth-field span{display:block;margin:0 0 6px;color:var(--muted);font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase}
+.auth-field input{width:100%;box-sizing:border-box;padding:12px 13px;border:1px solid var(--bord);border-radius:11px;background:var(--surf2);color:var(--fg);font:inherit;font-size:15px;outline:none}
+.auth-field input:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--abg)}
+.auth-error{margin:0 0 12px;color:var(--danger);font-size:12.5px}
+.auth-btn{width:100%;padding:12px 14px;border:0;border-radius:11px;background:var(--accent);color:#fff;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+.auth-btn:active{filter:brightness(.9)}
 </style>
+
+<div class="auth" id="authScreen" hidden>
+  <form class="auth-card" id="authForm" autocomplete="on">
+    <div class="auth-logo">NotifyHub</div>
+    <div class="auth-sub">Sign in to open the dashboard</div>
+    <label class="auth-field">
+      <span>Name</span>
+      <input id="authName" name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+    </label>
+    <label class="auth-field">
+      <span>Password</span>
+      <input id="authPassword" name="password" type="password" autocomplete="current-password" required>
+    </label>
+    <div class="auth-error" id="authError" hidden>Wrong name or password.</div>
+    <button class="auth-btn" type="submit">Open dashboard</button>
+  </form>
+</div>
 
 <!-- Mobile sheet overlay + sheet -->
 <div class="sheet-ov" id="sheetOv" onclick="closeSheet()"></div>
@@ -696,12 +757,19 @@ header{
       </div>
     </div>
     <div class="sheet-sec">
+      <div class="sheet-stitle">Content</div>
+      <div class="sheet-tgrid">
+        <button class="stb" data-typed="1" onclick="toggleTypedOnly()" style="grid-column:1/-1">Typed texts only</button>
+        <button class="stb" data-archived="1" onclick="setArchiveMode(true);closeSheet()" style="grid-column:1/-1">Open archive</button>
+      </div>
+    </div>
+    <div class="sheet-sec">
       <div class="sheet-stitle">Apps</div>
       <div id="sheetApps"></div>
     </div>
     <div class="sheet-sec">
       <div class="sheet-stitle">Danger zone</div>
-      <button class="stb" style="grid-column:1/-1;color:var(--danger);border-color:var(--danger)" onclick="clearAllHistory()">Delete all history</button>
+      <button class="stb" style="grid-column:1/-1;color:var(--danger);border-color:var(--danger)" onclick="clearAllHistory()">Archive all history</button>
     </div>
   </div>
 </div>
@@ -746,12 +814,19 @@ header{
       </div>
     </div>
     <div class="drsec">
+      <div class="drstitle">Content</div>
+      <div class="drtgrid">
+        <button class="dtb" data-typed="1" onclick="toggleTypedOnly()" style="grid-column:1/-1">Typed texts only</button>
+        <button class="dtb" data-archived="1" onclick="setArchiveMode(true);closeDrawer()" style="grid-column:1/-1">Open archive</button>
+      </div>
+    </div>
+    <div class="drsec">
       <div class="drstitle">Apps</div>
       <div id="drawerApps"></div>
     </div>
     <div class="drsec">
       <div class="drstitle">Danger zone</div>
-      <button class="dtb" style="width:100%;color:var(--danger);border-color:var(--danger)" onclick="clearAllHistory()">Delete all history</button>
+      <button class="dtb" style="width:100%;color:var(--danger);border-color:var(--danger)" onclick="clearAllHistory()">Archive all history</button>
     </div>
   </div>
 </div>
@@ -760,11 +835,11 @@ header{
 <div class="mlov" id="modal" hidden>
   <div class="mlbox">
     <div class="mlico">🗑️</div>
-    <div class="mlh">Delete <span id="mlcnt">0</span>?</div>
-    <div class="mls">This cannot be undone.</div>
+    <div class="mlh"><span id="mlact">Archive</span> <span id="mlcnt">0</span>?</div>
+    <div class="mls" id="mlsub">You can restore archived items later.</div>
     <div class="mlbtns">
       <button class="mlcan" onclick="closeModal()">Cancel</button>
-      <button class="mlcon" onclick="execDelete()">Delete</button>
+      <button class="mlcon" id="mlconfirm" onclick="execDelete()">Archive</button>
     </div>
   </div>
 </div>
@@ -823,7 +898,7 @@ header{
   <div class="galhead">
     <span class="galhtitle">Media</span>
     <button class="gal-selbtn nosel" id="galSelbtn" onclick="toggleGalAll()">All</button>
-    <button class="gal-delbtn nosel" id="galDelbtn" onclick="deleteGalSelected()" disabled>Delete</button>
+    <button class="gal-delbtn nosel" id="galDelbtn" onclick="deleteGalSelected()" disabled>Archive</button>
     <button class="ib" style="color:#fff" onclick="closeGallery()">
       <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M3.72 3.72a.75.75 0 011.06 0L8 6.94l3.22-3.22a.75.75 0 111.06 1.06L9.06 8l3.22 3.22a.75.75 0 11-1.06 1.06L8 9.06l-3.22 3.22a.75.75 0 01-1.06-1.06L6.94 8 3.72 4.78a.75.75 0 010-1.06z"/></svg>
     </button>
@@ -878,6 +953,9 @@ header{
       <button class="ib" id="themeBtn" title="Theme">
         <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
       </button>
+      <button class="ib" id="logoutBtn" onclick="logoutDashboard()" title="Log out">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+      </button>
     </div>
   </header>
 
@@ -921,6 +999,15 @@ header{
           <svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor"><path d="M4.75 0a.75.75 0 01.75.75V2h5V.75a.75.75 0 011.5 0V2h1.25c.966 0 1.75.784 1.75 1.75v10.5A1.75 1.75 0 0113.25 16H2.75A1.75 1.75 0 011 14.25V3.75C1 2.784 1.784 2 2.75 2H4V.75A.75.75 0 014.75 0zm0 3.5h-2a.25.25 0 00-.25.25V6h11V3.75a.25.25 0 00-.25-.25H11V5a.75.75 0 01-1.5 0v-1.5h-5V5a.75.75 0 01-1.5 0v-1.5z"/></svg>Earlier days
         </button>
       </div>
+      <div class="sb-sec">
+        <div class="sb-lbl">Content</div>
+        <button class="sb-tbtn nosel" data-typed="1" onclick="toggleTypedOnly()">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 8h.01M11 8h.01M15 8h.01M19 8h.01M7 12h.01M11 12h.01M15 12h.01M19 12h.01M8 16h8"/></svg>Typed texts
+        </button>
+        <button class="sb-tbtn nosel" data-archived="1" onclick="toggleArchive()">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v11h14V8M10 12h4"/></svg>Archive
+        </button>
+      </div>
       <div class="sb-sec" style="border-bottom:none;flex:1">
         <div class="sb-lbl">Apps</div>
         <div id="sidebarApps"></div>
@@ -949,6 +1036,14 @@ header{
       <span>Unread</span>
       <span class="bntab-pill" id="unreadBadge"></span>
     </button>
+    <button class="bntab" data-tab="typed" onclick="switchTab('typed')">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 8h.01M11 8h.01M15 8h.01M19 8h.01M7 12h.01M11 12h.01M15 12h.01M19 12h.01M8 16h8"/></svg>
+      <span>Typed</span>
+    </button>
+    <button class="bntab" data-tab="archive" onclick="switchTab('archive')">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v11h14V8M10 12h4"/></svg>
+      <span>Archive</span>
+    </button>
     <button class="bntab" data-tab="apps" onclick="switchTab('apps')">
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
       <span>Apps</span>
@@ -959,6 +1054,21 @@ header{
     </button>
   </nav>
 
+  <button class="maskfab nosel" id="maskBtn" onclick="showCurtain()" title="Hide screen" aria-label="Hide screen">
+    <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="2.5"/><path d="M3 3l18 18"/></svg>
+  </button>
+
+</div>
+
+<div class="curtain" id="curtain" hidden aria-label="Screen hidden. Swipe up to reveal.">
+  <div class="curtain-inner">
+    <div class="curtain-icon">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="2.5"/><path d="M3 3l18 18"/></svg>
+    </div>
+    <div class="curtain-title">Screen hidden</div>
+    <div class="curtain-sub">Swipe up to reveal</div>
+    <div class="curtain-grip"></div>
+  </div>
 </div>
 
 <!-- Select bar -->
@@ -1050,7 +1160,7 @@ function tryNextIcon(el){
 const PAL=['#1877f2','#e91e63','#9c27b0','#00897b','#e65100','#1565c0','#2e7d32','#6a1b9a','#c62828','#37474f']
 function appColor(p){let h=0;for(let i=0;i<p.length;i++)h=((h<<5)-h+p.charCodeAt(i))|0;return PAL[Math.abs(h)%PAL.length]}
 function appInit(l){return(l||'?').trim()[0].toUpperCase()}
-function relTime(iso){const s=Math.floor((Date.now()-new Date(iso))/1000);if(s<60)return'now';if(s<3600)return Math.floor(s/60)+'m';if(s<86400)return Math.floor(s/3600)+'h';return Math.floor(s/86400)+'d'}
+function relTime(iso){const s=Math.floor((Date.now()-new Date(iso))/1000);if(s<60)return'now';if(s<3600)return Math.floor(s/60)+'m';if(s<172800)return Math.floor(s/3600)+'h';return Math.floor(s/86400)+'d'}
 const TZ='Asia/Dhaka'
 const dtfGmt6=new Intl.DateTimeFormat('en-GB',{timeZone:TZ,day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:false})
 const dayKeyFmt=new Intl.DateTimeFormat('en-CA',{timeZone:TZ,year:'numeric',month:'2-digit',day:'2-digit'})
@@ -1140,12 +1250,12 @@ function mediaAction(n){
 function sortItems(){notifs.sort((a,b)=>new Date(itemTime(b))-new Date(itemTime(a)))}
 
 // ── State ─────────────────────────────────────
-let notifs=[],appFilter=null,searchQ='',timeFilter='all',unreadOnly=false
+let notifs=[],appFilter=null,searchQ='',timeFilter='all',unreadOnly=false,typedOnly=false
 let page=1,totalCount=0,hasMore=false,newPending=0
 let appCounts={},selectMode=false,selectedIds=new Set()
 let currentGroups=[],userToggledDays=new Set(),expandedGroups=new Set()
 let activeTab='all'
-let savedItems=[],favorites=new Set(),savedMode=false,lastRowTap={uid:null,time:0}
+let savedItems=[],favorites=new Set(),savedMode=false,archiveMode=false,lastRowTap={uid:null,time:0}
 let loadingMore=false,scrollToBottom=true,topObserver=null
 let loading=false,loadToken=0,sseGapMarker=''
 let pendingRelatedMedia=new Map()
@@ -1161,9 +1271,10 @@ function buildQueryString(){
   if(deviceFilter)p.set('device',deviceFilter)
   if(timeFilter!=='all')p.set('time',timeFilter)
   if(searchQ)p.set('q',searchQ)
-  if(activeTab==='unread'&&!savedMode)p.set('tab','unread')
+  if(activeTab==='unread'&&!savedMode&&!archiveMode)p.set('tab','unread')
+  if(activeTab==='typed'&&!savedMode&&!archiveMode)p.set('tab','typed')
   const gallery=document.getElementById('gallery')
-  const view=savedMode?'saved':(gallery&&!gallery.hidden?'gallery':'')
+  const view=savedMode?'saved':archiveMode?'archive':(gallery&&!gallery.hidden?'gallery':'')
   if(view)p.set('view',view)
   return p.toString()
 }
@@ -1180,13 +1291,15 @@ function applyQueryState(){
   const t=u.get('time');timeFilter=QUERY_TIMES.has(t)?t:'all'
   searchQ=(u.get('q')||u.get('search')||'').trim()
   deviceFilter=u.has('device')?(u.get('device')||null):defaultDevice
-  const view=u.get('view');savedMode=view==='saved'
-  activeTab=(u.get('tab')==='unread'&&!savedMode)?'unread':'all'
+  const view=u.get('view');savedMode=view==='saved';archiveMode=view==='archive'
+  const tab=u.get('tab')
+  activeTab=archiveMode?'archive':(!savedMode&&(tab==='unread'||tab==='typed'))?tab:'all'
   unreadOnly=activeTab==='unread'
+  typedOnly=activeTab==='typed'
   const si=document.getElementById('si');if(si)si.value=searchQ
   const sb=document.getElementById('sbar');if(sb)sb.hidden=!searchQ
   document.getElementById('searchBtn')?.classList.toggle('on',!!searchQ)
-  document.querySelectorAll('.bntab').forEach(b=>b.classList.toggle('on',b.dataset.tab===activeTab))
+  updateTabButtons()
   document.querySelectorAll('[data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t===timeFilter))
   updateSavedUI();updateDeviceChip();renderDeviceList()
   const gallery=document.getElementById('gallery')
@@ -1198,6 +1311,7 @@ window.addEventListener('popstate',()=>{applyQueryState();closeSheet();closeDraw
 
 function visibleItems(){return savedMode?savedItems:filteredNotifs()}
 function findItem(uid){return savedItems.find(x=>x._uid===uid)||notifs.find(x=>x._uid===uid)||null}
+function isArchivedView(){return archiveMode&&!savedMode}
 function normFavorite(f){
   let n=null
   if(f.itemKey==='n')n=normNotif(f.item)
@@ -1222,14 +1336,31 @@ async function loadFavorites(){
 function updateSavedUI(){
   const btn=document.getElementById('favBtn'),title=document.querySelector('.htitle')
   btn?.classList.toggle('on',savedMode)
-  if(title)title.textContent=savedMode?'Saved':'NotifyHub'
+  if(title)title.textContent=savedMode?'Saved':archiveMode?'Archive':'NotifyHub'
+  document.querySelectorAll('[data-archived]').forEach(b=>b.classList.toggle('on',archiveMode))
 }
 function toggleSavedView(){
   if(selectMode)toggleSel()
+  const wasArchive=archiveMode
+  archiveMode=false
   savedMode=!savedMode
-  updateSavedUI()
+  if(!savedMode&&wasArchive)activeTab='all'
+  updateSavedUI();updateTabButtons()
   syncQueryState()
-  if(savedMode)loadFavorites()
+  if(savedMode){if(wasArchive)load(true);loadFavorites()}
+  else if(wasArchive)load(true)
+  else renderFeed()
+}
+function toggleArchive(){setArchiveMode(!archiveMode)}
+function setArchiveMode(on){
+  if(selectMode)toggleSel()
+  const changed=archiveMode!==!!on
+  if(on&&savedMode){savedMode=false}
+  archiveMode=!!on
+  if(archiveMode){activeTab='archive';unreadOnly=false;typedOnly=false}
+  else if(activeTab==='archive')activeTab='all'
+  updateSavedUI();updateTabButtons();syncQueryState()
+  if(changed)load(true)
   else renderFeed()
 }
 async function toggleFavorite(uid,force){
@@ -1258,18 +1389,40 @@ async function toggleFavorite(uid,force){
 }
 
 // ── Bottom nav tab switch ──────────────────────
+function updateTabButtons(){
+  document.querySelectorAll('.bntab').forEach(b=>b.classList.toggle('on',b.dataset.tab===activeTab))
+  document.querySelectorAll('[data-typed]').forEach(b=>b.classList.toggle('on',typedOnly))
+}
+function setTypedOnly(on){
+  const wasArchive=archiveMode
+  if(savedMode){savedMode=false}
+  if(archiveMode){archiveMode=false;if(activeTab==='archive')activeTab='all'}
+  typedOnly=!!on
+  if(typedOnly){activeTab='typed';unreadOnly=false}
+  else if(activeTab==='typed')activeTab='all'
+  updateSavedUI();updateTabButtons()
+  syncQueryState()
+  if(wasArchive)load(true)
+  else renderFeed()
+}
+function toggleTypedOnly(){setTypedOnly(!typedOnly)}
 function switchTab(tab){
   if(tab==='apps'||tab==='filter'){openSheet();return}
-  if(savedMode){savedMode=false;updateSavedUI()}
+  if(tab==='archive'){setArchiveMode(true);return}
+  const wasArchive=archiveMode
+  if(savedMode){savedMode=false}
+  if(archiveMode)archiveMode=false
   activeTab=tab
-  document.querySelectorAll('.bntab').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab))
-  if(tab==='all'){unreadOnly=false;renderFeed()}
+  unreadOnly=tab==='unread'
+  typedOnly=tab==='typed'
+  updateSavedUI();updateTabButtons()
   if(tab==='unread'){
-    unreadOnly=true;renderFeed()
     // Clear badge — user is now viewing unreads
     const badge=document.getElementById('unreadBadge');if(badge)badge.textContent=''
   }
   syncQueryState()
+  if(wasArchive)load(true)
+  else renderFeed()
 }
 
 // ── Sheet (mobile filter) ──────────────────────
@@ -1291,6 +1444,7 @@ function filteredNotifs(){
   const now=Date.now(),nowKey=dayKey(new Date(now))
   return notifs.filter(n=>{
     if(unreadOnly&&(n._kind!=='n'||n.is_read))return false
+    if(typedOnly&&n._kind!=='t')return false
     if(appFilter&&n.package_name!==appFilter) return false
     const iso=itemTime(n),t=new Date(iso).getTime()
     if(timeFilter==='today') return dayKey(iso)===nowKey
@@ -1326,6 +1480,7 @@ const ICO_DEL=`<svg width="12" height="12" viewBox="0 0 16 16" fill="currentColo
 const ICO_TRASH=`<svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M6.5 1a.5.5 0 00-.5.5V2H3.5a.5.5 0 000 1h.6l.7 10.2a1 1 0 001 .8h4.4a1 1 0 001-.8L12.9 3h.6a.5.5 0 000-1H10V1.5a.5.5 0 00-.5-.5h-3zM5.13 3h5.74l-.68 9.7a.1.1 0 01-.1.08H5.91a.1.1 0 01-.1-.08L5.13 3z"/></svg>`
 const ICO_READ=`<svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M13.78 4.22a.75.75 0 010 1.06l-7.25 7.25a.75.75 0 01-1.06 0L2.22 9.28a.75.75 0 011.06-1.06L6 10.94l6.72-6.72a.75.75 0 011.06 0z"/></svg>`
 const ICO_UNSAVE=`<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.3l3 6.1 6.7 1-4.9 4.7 1.2 6.7L12 17.8 6 20.8l1.2-6.7-4.9-4.7 6.7-1z"/></svg>`
+const ICO_RESTORE=`<svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M8 2.5a5.5 5.5 0 105.5 5.5.75.75 0 011.5 0A7 7 0 118 1c1.6 0 3.1.54 4.3 1.45l.95-.95a.5.5 0 01.85.35v3.2a.5.5 0 01-.5.5h-3.2a.5.5 0 01-.35-.85l1.03-1.03A5.48 5.48 0 008 2.5z"/></svg>`
 function repeatItemFromNotif(n){
   return {id:String(n.id),posted_at:n.posted_at||null,received_at:n.received_at||null,is_read:n.is_read!==false,dedup_hash:n.dedup_hash||null,image_url:n.image_url||null,title:n.title||'',text_body:n.text_body||'',sender_name:n.sender_name||'',chat_body:n.chat_body||'',big_text:n.big_text||'',sub_text:n.sub_text||'',notification_key:n.notification_key||null}
 }
@@ -1357,9 +1512,10 @@ function buildRow(n){
   const eventIso=itemTime(n),ts=esc(eventIso)
   const mediaSrc=n._kind==='m'?`<span class="msrc" title="${esc(n.package_name||'')}">${esc(gallerySource(n.source))}</span>`:''
   const mediaAct=n._kind==='m'?`<div class="bact">${esc(mediaAction(n))}</div>`:''
-  const favMark=!savedMode&&isFav?`<span class="favmark" title="Saved">★</span>`:''
+  const favMark=!savedMode&&!archiveMode&&isFav?`<span class="favmark" title="Saved">★</span>`:''
   const savedCtl=`<button class="ca favremove nosel" onclick="event.stopPropagation();toggleFavorite('${n._uid}','DELETE')" title="Remove from saved">${ICO_UNSAVE}</button>`
-  const rowClass=`cr${isText?' typed':''}${unread?' unread':''}${sel?' selected':''}${savedMode?' savedmode':''}`
+  const archivedCtl=`<button class="ca nosel" onclick="event.stopPropagation();doRestore('${n._uid}')" title="Restore">${ICO_RESTORE}</button><button class="ca del nosel" onclick="event.stopPropagation();doDeletePerm('${n._uid}')" title="Delete permanently">${ICO_TRASH}</button>`
+  const rowClass=`cr${isText?' typed':''}${unread?' unread':''}${sel?' selected':''}${savedMode?' savedmode':''}${archiveMode?' archivedmode':''}`
 
   if(isText){
     const targetParts=[]
@@ -1368,7 +1524,7 @@ function buildRow(n){
     if(Number(n.attribution_confidence)>0&&Number(n.attribution_confidence)<0.6)targetParts.push('<span class="btarget" title="Low-confidence app attribution">uncertain</span>')
     const target=targetParts.join('')
     const rawNote=n.raw_system?`<span class="btarget" title="Raw accessibility source">SystemUI input · ${esc(n.raw_app_label||'System UI')}</span>`:''
-    const actions=savedMode?savedCtl:`<button class="ca del nosel" onclick="event.stopPropagation();doDeleteText('${n._uid}')" title="Delete">${ICO_TRASH}</button>`
+    const actions=savedMode?savedCtl:archiveMode?archivedCtl:`<button class="ca del nosel" onclick="event.stopPropagation();doDeleteText('${n._uid}')" title="Archive">${ICO_TRASH}</button>`
     return`<div class="${rowClass}" data-id="${n._uid}" onclick="onRowClick('${n._uid}')" ondblclick="event.stopPropagation();toggleFavorite('${n._uid}')">
       <div class="cr-inner">
         <div class="cacts">${actions}</div>
@@ -1396,7 +1552,7 @@ function buildRow(n){
     if(n._kind==='n'&&repeatCount>1)sourceNotes.push(`<button type="button" class="btarget repeat-toggle${expanded?' on':''}" onclick="event.stopPropagation();toggleRepeat('${n._uid}')" ondblclick="event.stopPropagation()" aria-expanded="${expanded}" title="${expanded?'Collapse':'Expand'} ${repeatCount} identical notifications in this minute">×${repeatCount} ${expanded?'▴':'▾'}</button>`)
     const sourceNote=sourceNotes.join('')
     const thumb=mainThumb||inlineThumb
-    const actions=savedMode?savedCtl:`${unread?`<button class="ca nosel" onclick="event.stopPropagation();doRead('${n._uid}',this)" title="Mark read">${ICO_READ}</button>`:''}${isFav?'':`<button class="ca del nosel" onclick="event.stopPropagation();doArchive('${n._uid}')" title="Archive">${ICO_DEL}</button><button class="ca del nosel" onclick="event.stopPropagation();doDeletePerm('${n._uid}')" title="Delete">${ICO_TRASH}</button>`}`
+    const actions=savedMode?savedCtl:archiveMode?archivedCtl:`${unread?`<button class="ca nosel" onclick="event.stopPropagation();doRead('${n._uid}',this)" title="Mark read">${ICO_READ}</button>`:''}${isFav?'':`<button class="ca del nosel" onclick="event.stopPropagation();doArchive('${n._uid}')" title="Archive">${ICO_DEL}</button>`}`
     return`<div class="${rowClass}" data-id="${n._uid}" onclick="onRowClick('${n._uid}')" ondblclick="event.stopPropagation();toggleFavorite('${n._uid}')">
       <div class="cr-inner">
         <div class="cav"><div class="cav-in" style="background:${color}"${enc}>${img}<span class="cal">${letter}</span></div><div class="udot"></div><div class="cck">${CHK}</div></div>
@@ -1419,7 +1575,7 @@ function renderFeed(){
   const prevH=feed.scrollHeight,prevTop=feed.scrollTop
   const wasAtBottom=!prevH||feed.scrollHeight-feed.scrollTop-feed.clientHeight<120
   if(!vis.length){
-    const msg=savedMode?'No saved items':unreadOnly?'No unread notifications':notifs.length?'No results':'No notifications yet'
+    const msg=savedMode?'No saved items':archiveMode?'Archive is empty':typedOnly?'No typed texts':unreadOnly?'No unread notifications':notifs.length?'No results':'No notifications yet'
     feed.innerHTML=`<div class="empty"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 0 1-3.46 0"/></svg><p>${msg}</p></div>`
     return
   }
@@ -1469,7 +1625,9 @@ function iconImg(pkg,lbl,cls){
 }
 
 function renderAppLists(){
-  const apps=Object.entries(appCounts).sort((a,b)=>b[1].total-a[1].total)
+  const apps=Object.entries(appCounts).sort((a,b)=>
+    (Number(b[1].total)||0)-(Number(a[1].total)||0)
+    || String(prettyApp(a[0],a[1].label)).localeCompare(String(prettyApp(b[0],b[1].label))))
   const totalUnread=apps.reduce((s,[,v])=>s+v.unread,0)
   // Update unread badge — hide while user is viewing the unread tab
   const badge=document.getElementById('unreadBadge')
@@ -1491,6 +1649,26 @@ function renderAppLists(){
 }
 
 // ── App counts ────────────────────────────────
+function applyAppCounts(rows){
+  const next={}
+  for(const a of rows||[]){
+    if(!a?.package_name)continue
+    next[a.package_name]={total:Number(a.total)||0,unread:Number(a.unread)||0,label:a.app_label||''}
+  }
+  appCounts=next
+  renderAppLists()
+}
+async function loadAppCounts(){
+  const q=new URLSearchParams()
+  if(deviceFilter)q.set('device',deviceFilter)
+  if(archiveMode)q.set('archived','true')
+  try{
+    const r=await fetch(`${SERVER}/api/apps${q.size?'?'+q:''}`,{headers:hdrs()})
+    if(!r.ok)return
+    const j=await r.json()
+    applyAppCounts(j.data||[])
+  }catch{}
+}
 function rebuildAppCounts(){
   appCounts={}
   for(const it of notifs){
@@ -1498,6 +1676,7 @@ function rebuildAppCounts(){
     appCounts[it.package_name].total++
     if(it._kind==='n'&&!it.is_read)appCounts[it.package_name].unread++
   }
+  renderAppLists()
 }
 
 // ── Load ──────────────────────────────────────
@@ -1520,6 +1699,7 @@ async function load(reset=false){
     if(appFilter)q.set('package',appFilter)
     if(searchQ)q.set('search',searchQ)
     if(deviceFilter)q.set('device',deviceFilter)
+    if(archiveMode)q.set('archived','true')
   }
   try{
     const [res,tr,mr]=await Promise.all([
@@ -1544,9 +1724,9 @@ async function load(reset=false){
     }else{
       notifs=[...notifs,...rows,...extra]
     }
-    sortItems();rebuildAppCounts()
+    sortItems()
     totalCount=json.pagination?.total??notifs.length
-    renderAppLists();renderFeed();loadFavorites()
+    renderAppLists();renderFeed();loadFavorites();loadAppCounts()
     sseGapMarker=''
   }catch{
     if(token!==loadToken)return
@@ -1592,41 +1772,71 @@ async function doRead(uid,btn){
     renderAppLists()
   }catch{}
 }
-async function doArchive(uid){
+function dropLocalUid(uid){
+  const idx=notifs.findIndex(x=>x._uid===uid)
+  if(idx!==-1){
+    const n=notifs[idx]
+    if(appCounts[n.package_name]){
+      if(n._kind==='n'&&!n.is_read)appCounts[n.package_name].unread=Math.max(0,appCounts[n.package_name].unread-1)
+      appCounts[n.package_name].total=Math.max(0,appCounts[n.package_name].total-1)
+    }
+    notifs.splice(idx,1)
+    totalCount=Math.max(0,totalCount-1)
+  }
+  savedItems=savedItems.filter(x=>x._uid!==uid)
+  favorites.delete(uid)
+  selectedIds.delete(uid)
+  renderAppLists();renderFeed()
+}
+async function archiveUid(uid){
   if(favoriteGuard(uid))return
-  const n=notifs.find(x=>x._uid===uid);if(!n||n._kind!=='n')return
+  const n=notifs.find(x=>x._uid===uid)
+  if(!n)return
   const row=document.querySelector(`[data-id="${uid}"]`);if(row){row.classList.add('out');setTimeout(()=>row.remove(),190)}
+  const ids=n._kind==='n'?(n.repeat_ids||[n.id]):[n.id]
+  const url=n._kind==='n'?`${SERVER}/api/notifications/archive`:n._kind==='t'?`${SERVER}/api/typed-text/archive`:`${SERVER}/api/media/archive`
   try{
-    const res=await fetch(`${SERVER}/api/notifications/archive`,{method:'PATCH',headers:hdrs(),body:JSON.stringify({ids:n.repeat_ids||[n.id]})})
+    const res=await fetch(url,{method:'PATCH',headers:hdrs(),body:JSON.stringify({ids})})
     if(!res.ok)throw new Error()
-    if(appCounts[n.package_name]){if(!n.is_read)appCounts[n.package_name].unread=Math.max(0,appCounts[n.package_name].unread-1);appCounts[n.package_name].total=Math.max(0,appCounts[n.package_name].total-1)}
-    const idx=notifs.findIndex(x=>x._uid===uid);if(idx!==-1)notifs.splice(idx,1);totalCount=Math.max(0,totalCount-1);renderAppLists()
-  }catch{}
+    dropLocalUid(uid)
+  }catch{dvToast('Archive failed')}
 }
-async function doDeleteText(uid){
-  if(favoriteGuard(uid))return
-  const n=notifs.find(x=>x._uid===uid);if(!n||n._kind!=='t')return
+async function restoreUid(uid){
+  const n=notifs.find(x=>x._uid===uid)
+  if(!n)return
   const row=document.querySelector(`[data-id="${uid}"]`);if(row){row.classList.add('out');setTimeout(()=>row.remove(),190)}
-  try{await fetch(`${SERVER}/api/typed-text`,{method:'DELETE',headers:hdrs(),body:JSON.stringify({ids:[n.id]})});if(appCounts[n.package_name])appCounts[n.package_name].total=Math.max(0,appCounts[n.package_name].total-1);const idx=notifs.findIndex(x=>x._uid===uid);if(idx!==-1)notifs.splice(idx,1);renderAppLists()}catch{}
-}
-async function doDeletePerm(uid){
-  if(favoriteGuard(uid))return
-  const n=notifs.find(x=>x._uid===uid);if(!n||n._kind!=='n')return
-  if(!confirm('Delete permanently? The saved image (if any) is removed too.'))return
-  const row=document.querySelector(`[data-id="${uid}"]`);if(row){row.classList.add('out');setTimeout(()=>row.remove(),190)}
+  const ids=n._kind==='n'?(n.repeat_ids||[n.id]):[n.id]
+  const url=n._kind==='n'?`${SERVER}/api/notifications/restore`:n._kind==='t'?`${SERVER}/api/typed-text/restore`:`${SERVER}/api/media/restore`
   try{
-    const res=await fetch(`${SERVER}/api/notifications`,{method:'DELETE',headers:hdrs(),body:JSON.stringify({ids:n.repeat_ids||[n.id]})})
+    const res=await fetch(url,{method:'PATCH',headers:hdrs(),body:JSON.stringify({ids})})
     if(!res.ok)throw new Error()
-    if(appCounts[n.package_name]){if(!n.is_read)appCounts[n.package_name].unread=Math.max(0,appCounts[n.package_name].unread-1);appCounts[n.package_name].total=Math.max(0,appCounts[n.package_name].total-1)}
-    const idx=notifs.findIndex(x=>x._uid===uid);if(idx!==-1)notifs.splice(idx,1);totalCount=Math.max(0,totalCount-1);renderAppLists()
-  }catch{}
+    dropLocalUid(uid)
+  }catch{dvToast('Restore failed')}
 }
+async function deletePermanentUid(uid){
+  if(!archiveMode&&favoriteGuard(uid))return
+  const n=notifs.find(x=>x._uid===uid)
+  if(!n)return
+  if(!confirm('Delete permanently? This cannot be undone.'))return
+  const row=document.querySelector(`[data-id="${uid}"]`);if(row){row.classList.add('out');setTimeout(()=>row.remove(),190)}
+  const ids=n._kind==='n'?(n.repeat_ids||[n.id]):[n.id]
+  const url=n._kind==='n'?`${SERVER}/api/notifications`:n._kind==='t'?`${SERVER}/api/typed-text`:`${SERVER}/api/media`
+  try{
+    const res=await fetch(url,{method:'DELETE',headers:hdrs(),body:JSON.stringify({ids})})
+    if(!res.ok)throw new Error()
+    dropLocalUid(uid)
+  }catch{dvToast('Delete failed')}
+}
+function doArchive(uid){return archiveUid(uid)}
+function doDeleteText(uid){return archiveUid(uid)}
+function doRestore(uid){return restoreUid(uid)}
+function doDeletePerm(uid){return deletePermanentUid(uid)}
 async function purgeImages(){
   if(!confirm('Delete saved image files for archived notifications? The notification rows are kept.'))return
   try{const res=await fetch(`${SERVER}/api/notifications/purge-images`,{method:'POST',headers:hdrs(),body:JSON.stringify({scope:'archived'})});const j=await res.json();alert(`Purged ${j.purged||0} image(s).`)}catch{alert('Purge failed.')}
 }
 async function clearAllHistory(){
-  if(!confirm('Delete ALL notifications, typed text, and captured media from the server? This cannot be undone.'))return
+  if(!confirm('Move ALL notifications, typed text, and captured media to the archive? Nothing is permanently deleted.'))return
   try{
     const res=await fetch(`${SERVER}/api/history`,{method:'DELETE',headers:hdrs(),body:JSON.stringify({confirm:'DELETE ALL'})})
     const j=await res.json().catch(()=>({}))
@@ -1638,8 +1848,9 @@ async function clearAllHistory(){
     document.getElementById('selectBtn').classList.remove('on')
     closeDrawer();closeSheet()
     renderAppLists();renderFeed()
-    alert(`Deleted ${j.notifications??0} notifications, ${j.typedText??0} typed entries, and ${j.media??0} media items.`)
-  }catch(e){alert(`Delete all failed: ${e.message||'server error'}`)}
+    if(archiveMode)load(true)
+    alert(`Archived ${j.notifications??0} notifications, ${j.typedText??0} typed entries, and ${j.media??0} media items.`)
+  }catch(e){alert(`Archive all failed: ${e.message||'server error'}`)}
 }
 document.getElementById('feed').addEventListener('click',()=>{document.getElementById('nb').hidden=true;newPending=0})
 
@@ -1652,33 +1863,48 @@ function toggleSel(){
   document.getElementById('selectBtn').classList.toggle('on',selectMode)
   if(!selectMode)renderFeed();else updateSelUI()
 }
-function onRowClick(uid){if(!selectMode||favoriteGuard(uid))return;selectedIds.has(uid)?selectedIds.delete(uid):selectedIds.add(uid);const row=document.querySelector(`[data-id="${uid}"]`);if(row)row.classList.toggle('selected',selectedIds.has(uid));updateSelUI()}
-function toggleSelAll(){const vis=filteredNotifs().filter(n=>!favorites.has(n._uid)),all=vis.length>0&&vis.every(n=>selectedIds.has(n._uid));if(all)vis.forEach(n=>selectedIds.delete(n._uid));else vis.forEach(n=>selectedIds.add(n._uid));renderFeed()}
-function updateSelUI(){const n=selectedIds.size;const info=document.getElementById('selinfo'),del=document.getElementById('seldel'),all=document.getElementById('selall');if(info)info.textContent=n>0?`${n} selected`:'Select items';if(del){del.disabled=n===0;del.textContent=n>0?`Delete ${n}`:'Delete'};if(all){const vis=filteredNotifs().filter(x=>!favorites.has(x._uid));all.textContent=(vis.length>0&&vis.every(x=>selectedIds.has(x._uid)))?'None':'All shown'}}
+function onRowClick(uid){if(!selectMode||(!archiveMode&&favoriteGuard(uid)))return;selectedIds.has(uid)?selectedIds.delete(uid):selectedIds.add(uid);const row=document.querySelector(`[data-id="${uid}"]`);if(row)row.classList.toggle('selected',selectedIds.has(uid));updateSelUI()}
+function toggleSelAll(){const vis=filteredNotifs().filter(n=>archiveMode||!favorites.has(n._uid)),all=vis.length>0&&vis.every(n=>selectedIds.has(n._uid));if(all)vis.forEach(n=>selectedIds.delete(n._uid));else vis.forEach(n=>selectedIds.add(n._uid));renderFeed()}
+function updateSelUI(){const n=selectedIds.size;const info=document.getElementById('selinfo'),del=document.getElementById('seldel'),all=document.getElementById('selall');if(info)info.textContent=n>0?`${n} selected`:'Select items';if(del){del.disabled=n===0;del.textContent=n>0?(archiveMode?`Delete ${n}`:`Archive ${n}`):(archiveMode?'Delete':'Archive')};if(all){const vis=filteredNotifs().filter(x=>archiveMode||!favorites.has(x._uid));all.textContent=(vis.length>0&&vis.every(x=>selectedIds.has(x._uid)))?'None':'All shown'}}
 
 // ── Modal ─────────────────────────────────────
-function showModal(){if(!selectedIds.size)return;document.getElementById('mlcnt').textContent=selectedIds.size;document.getElementById('modal').hidden=false}
+function showModal(){
+  if(!selectedIds.size)return
+  const n=selectedIds.size,archived=archiveMode
+  document.getElementById('mlcnt').textContent=n
+  const act=document.getElementById('mlact'),sub=document.getElementById('mlsub'),btn=document.getElementById('mlconfirm')
+  if(act)act.textContent=archived?'Permanently delete':'Archive'
+  if(sub)sub.textContent=archived?'This cannot be undone.':'You can restore archived items later.'
+  if(btn)btn.textContent=archived?'Delete forever':'Archive'
+  document.getElementById('modal').hidden=false
+}
 function closeModal(){document.getElementById('modal').hidden=true}
 async function execDelete(){
-  const uids=[...selectedIds].filter(uid=>!favorites.has(uid))
+  const uids=[...selectedIds].filter(uid=>archiveMode||!favorites.has(uid))
   if(uids.length<selectedIds.size)dvToast('Saved items were skipped — unsave them from Saved first')
   closeModal()
   uids.forEach(uid=>{const r=document.querySelector(`[data-id="${uid}"]`);if(r){r.classList.add('out');setTimeout(()=>r.remove(),190)}})
-  const nids=[],tids=[]
-  for(const uid of uids){const it=notifs.find(x=>x._uid===uid);if(!it)continue;if(it._kind==='t')tids.push(it.id);else nids.push(...(it.repeat_ids||[it.id]))}
+  const nids=[],tids=[],mids=[]
+  for(const uid of uids){const it=notifs.find(x=>x._uid===uid);if(!it)continue;if(it._kind==='n')nids.push(...(it.repeat_ids||[it.id]));else if(it._kind==='t')tids.push(it.id);else if(it._kind==='m')mids.push(it.id)}
+  const verb=archiveMode?'DELETE':'PATCH',suffix=archiveMode?'':'/archive'
   try{
-    if(nids.length) await fetch(`${SERVER}/api/notifications`,{method:'DELETE',headers:hdrs(),body:JSON.stringify({ids:nids})})
-    if(tids.length) await fetch(`${SERVER}/api/typed-text`,{method:'DELETE',headers:hdrs(),body:JSON.stringify({ids:tids})})
-    for(const uid of uids){const idx=notifs.findIndex(n=>n._uid===uid);if(idx!==-1){const n=notifs[idx];if(n._kind==='n'&&!n.is_read&&appCounts[n.package_name])appCounts[n.package_name].unread=Math.max(0,appCounts[n.package_name].unread-1);if(appCounts[n.package_name])appCounts[n.package_name].total=Math.max(0,appCounts[n.package_name].total-1);notifs.splice(idx,1);totalCount=Math.max(0,totalCount-1)}}
+    const jobs=[]
+    if(nids.length)jobs.push(fetch(`${SERVER}/api/notifications${suffix}`,{method:verb,headers:hdrs(),body:JSON.stringify({ids:nids})}))
+    if(tids.length)jobs.push(fetch(`${SERVER}/api/typed-text${suffix}`,{method:verb,headers:hdrs(),body:JSON.stringify({ids:tids})}))
+    if(mids.length)jobs.push(fetch(`${SERVER}/api/media${suffix}`,{method:verb,headers:hdrs(),body:JSON.stringify({ids:mids})}))
+    const results=await Promise.all(jobs)
+    if(results.some(r=>!r.ok))throw new Error()
+    for(const uid of uids)dropLocalUid(uid)
     selectedIds.clear();selectMode=false
     document.getElementById('feed').classList.remove('sel');document.getElementById('selbar').classList.remove('show');document.getElementById('selectBtn').classList.remove('on')
     renderAppLists();renderFeed()
-  }catch{}
+  }catch{dvToast(archiveMode?'Delete failed':'Archive failed')}
 }
 
 // ── SSE ───────────────────────────────────────
 let evs=null,reconn=null
 function insertIncoming(n){
+  if(archiveMode)return
   if(n._kind==='n'){
     const key=repeatKey(n)
     const existing=key?notifs.find(x=>repeatKey(x)===key):null
@@ -1694,7 +1920,7 @@ function insertIncoming(n){
       return
     }
   }
-  notifs.unshift(n);totalCount++
+  notifs.unshift(n);totalCount++;sortItems()
   if(!appCounts[n.package_name])appCounts[n.package_name]={total:0,unread:0,label:prettyApp(n.package_name,n.app_label)}
   appCounts[n.package_name].total++;if(n._kind==='n'&&!n.is_read)appCounts[n.package_name].unread++
   renderAppLists()
@@ -1709,10 +1935,7 @@ function insertIncoming(n){
     newPending++;nb.hidden=false;nb.textContent=`↓ ${newPending} new — tap to view`
     nb.onclick=()=>{newPending=0;nb.hidden=true;setTime('all');load(true)}
   } else {
-    // Append to today's group (index 0) — newest at bottom
-    const fg=document.querySelector('.ditems[data-i="0"]')
-    if(fg){const div=document.createElement('div');div.innerHTML=buildRow(n);const r=div.firstChild;r.classList.add('incoming');fg.appendChild(r);requestAnimationFrame(()=>{feed.scrollTop=feed.scrollHeight;initSwipeHandlers()})}
-    else renderFeed()
+    renderFeed()
   }
 }
 function rowHasId(n,prefix,idSet){
@@ -1726,7 +1949,7 @@ function dropDeleted(prefix,ids){
   notifs=notifs.filter(filter)
   savedItems=savedItems.filter(filter)
   totalCount=Math.max(0,totalCount-removed)
-  rebuildAppCounts();renderAppLists();renderFeed();loadFavorites()
+  loadAppCounts();renderFeed();loadFavorites()
 }
 function markReadLive(id){
   const idStr=String(id),n=notifs.find(x=>x._kind==='n'&&(String(x.id)===idStr||(x.repeat_ids||[]).map(String).includes(idStr)))
@@ -1734,7 +1957,7 @@ function markReadLive(id){
   n.repeat_unread_count=Math.max(0,(n.repeat_unread_count||1)-1)
   if(n.repeat_unread_count===0)n.is_read=true
   const row=document.querySelector(`[data-id="${n._uid}"]`);row?.classList.remove('unread')
-  rebuildAppCounts();renderAppLists()
+  loadAppCounts()
 }
 let sseConnectedOnce=false
 function connectSSE(){
@@ -1756,8 +1979,13 @@ function connectSSE(){
   evs.addEventListener('typedtext:deleted',e=>{try{dropDeleted('t',JSON.parse(e.data).ids||[])}catch{}})
   evs.addEventListener('media:deleted',e=>{try{dropDeleted('m',JSON.parse(e.data).ids||[])}catch{}})
   evs.addEventListener('notification:archived',e=>{try{const d=JSON.parse(e.data);dropDeleted('n',d.ids||[d.id])}catch{}})
+  evs.addEventListener('typedtext:archived',e=>{try{dropDeleted('t',JSON.parse(e.data).ids||[])}catch{}})
+  evs.addEventListener('media:archived',e=>{try{dropDeleted('m',JSON.parse(e.data).ids||[])}catch{}})
+  evs.addEventListener('notification:restored',e=>{try{if(archiveMode)dropDeleted('n',JSON.parse(e.data).ids||[])}catch{}})
+  evs.addEventListener('typedtext:restored',e=>{try{if(archiveMode)dropDeleted('t',JSON.parse(e.data).ids||[])}catch{}})
+  evs.addEventListener('media:restored',e=>{try{if(archiveMode)dropDeleted('m',JSON.parse(e.data).ids||[])}catch{}})
   evs.addEventListener('notification:read',e=>{try{const d=JSON.parse(e.data);for(const id of d.ids||[d.id])markReadLive(id)}catch{}})
-  evs.addEventListener('notification:readAll',()=>{notifs.forEach(n=>{if(n._kind==='n'){n.is_read=true;n.repeat_unread_count=0}});rebuildAppCounts();renderAppLists();renderFeed()})
+  evs.addEventListener('notification:readAll',()=>{notifs.forEach(n=>{if(n._kind==='n'){n.is_read=true;n.repeat_unread_count=0}});loadAppCounts();renderFeed()})
   evs.addEventListener('status',()=>{loadDevices()})
   evs.onerror=()=>{dot.className='sdot';evs.close();reconn=setTimeout(connectSSE,5000)}
 }
@@ -2278,7 +2506,7 @@ function galCardHtml(n,ratio){
         <button class="galact" onclick="event.stopPropagation();saveGalItem('${n._uid}')" title="Save photo">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
         </button>
-        <button class="galact danger" onclick="event.stopPropagation();deleteGalItem('${n._uid}')" title="Delete photo">
+        <button class="galact danger" onclick="event.stopPropagation();deleteGalItem('${n._uid}')" title="Archive photo">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4h6v2"/></svg>
         </button>
       </div>
@@ -2338,10 +2566,10 @@ async function deleteGalItem(uid){
   if(favoriteGuard(uid))return
   const n=galImages.find(x=>x._uid===uid)
   if(!n)return
-  if(!confirm('Delete this photo? This cannot be undone.'))return
+  if(!confirm('Move this photo to the archive?'))return
   try{
-    const url=n._kind==='m'?`${SERVER}/api/media/${n.id}`:`${SERVER}/api/notifications/${n.id}`
-    const res=await fetch(url,{method:'DELETE',headers:hdrs()})
+    const url=n._kind==='m'?`${SERVER}/api/media/archive`:`${SERVER}/api/notifications/archive`
+    const res=await fetch(url,{method:'PATCH',headers:hdrs(),body:JSON.stringify({ids:[n.id]})})
     if(!res.ok) throw new Error(`HTTP ${res.status}`)
     if(n._kind==='n'){
       const idx=notifs.findIndex(x=>x._uid===uid)
@@ -2355,7 +2583,7 @@ async function deleteGalItem(uid){
     galImages=galImages.filter(x=>x._uid!==uid)
     galSelected.delete(uid)
     renderGallery();renderAppLists()
-  }catch{alert('Delete failed.')}
+  }catch{alert('Archive failed.')}
 }
 function toggleGalSel(uid){
   galSelected.has(uid)?galSelected.delete(uid):galSelected.add(uid)
@@ -2373,22 +2601,23 @@ function toggleGalAll(){
 async function deleteGalSelected(){
   if(!galSelected.size)return
   const cnt=galSelected.size
-  if(!confirm(`Delete ${cnt} media item${cnt>1?'s':''}? This cannot be undone.`))return
+  if(!confirm(`Move ${cnt} media item${cnt>1?'s':''} to the archive?`))return
   const selected=[...galSelected].filter(uid=>!favorites.has(uid)).map(uid=>galImages.find(x=>x._uid===uid)).filter(Boolean)
   if(selected.length<galSelected.size)dvToast('Saved items were skipped — unsave them from Saved first')
   const notifIds=selected.filter(n=>n._kind==='n').map(n=>n.id)
   const mediaIds=selected.filter(n=>n._kind==='m').map(n=>n.id)
   try{
-    await Promise.all([
-      notifIds.length?fetch(`${SERVER}/api/notifications`,{method:'DELETE',headers:hdrs(),body:JSON.stringify({ids:notifIds})}):Promise.resolve(),
-      mediaIds.length?fetch(`${SERVER}/api/media`,{method:'DELETE',headers:hdrs(),body:JSON.stringify({ids:mediaIds})}):Promise.resolve()
+    const results=await Promise.all([
+      notifIds.length?fetch(`${SERVER}/api/notifications/archive`,{method:'PATCH',headers:hdrs(),body:JSON.stringify({ids:notifIds})}):Promise.resolve({ok:true}),
+      mediaIds.length?fetch(`${SERVER}/api/media/archive`,{method:'PATCH',headers:hdrs(),body:JSON.stringify({ids:mediaIds})}):Promise.resolve({ok:true})
     ])
+    if(results.some(r=>!r.ok))throw new Error()
     galImages=galImages.filter(n=>!galSelected.has(n._uid))
     for(const id of notifIds){const idx=notifs.findIndex(n=>n.id===id);if(idx!==-1)notifs.splice(idx,1)}
     galSelected.clear()
     renderGallery();renderAppLists()
     document.getElementById('galDelbtn').disabled=true
-  }catch{alert('Delete failed')}
+  }catch{alert('Archive failed')}
 }
 let galViewIndex=0
 function showGalView(frame=0){
@@ -2432,9 +2661,106 @@ const st=document.createElement('style');st.textContent='@keyframes spin{from{tr
 
 setInterval(()=>{document.querySelectorAll('.btime[data-ts]').forEach(el=>{el.textContent=timeLabel(el.dataset.ts)})},60000)
 
-document.getElementById('app').hidden=false
-queryString=location.search.replace(/^\?/,'')
-applyQueryState()
-syncQueryState(false)
-load(true);connectSSE()
+let curtainStartY=null,curtainOffset=0
+function showCurtain(){
+  const c=document.getElementById('curtain')
+  if(!c)return
+  curtainStartY=null;curtainOffset=0
+  c.hidden=false;c.classList.remove('dismiss','drag');c.style.transform=''
+}
+function hideCurtain(){
+  const c=document.getElementById('curtain')
+  if(!c||c.hidden)return
+  c.classList.remove('drag');c.classList.add('dismiss');c.style.transform=''
+  setTimeout(()=>{
+    if(!c.classList.contains('dismiss'))return
+    c.hidden=true;c.classList.remove('dismiss');c.style.transform=''
+  },250)
+}
+function initCurtain(){
+  const c=document.getElementById('curtain')
+  if(!c)return
+  c.addEventListener('pointerdown',e=>{
+    if(c.hidden)return
+    curtainStartY=e.clientY;curtainOffset=0
+    c.classList.add('drag')
+    try{c.setPointerCapture(e.pointerId)}catch{}
+    e.preventDefault()
+  })
+  c.addEventListener('pointermove',e=>{
+    if(curtainStartY===null||c.hidden)return
+    curtainOffset=Math.min(0,e.clientY-curtainStartY)
+    c.style.transform=`translateY(${curtainOffset}px)`
+    c.style.opacity=String(Math.max(.2,1+curtainOffset/420))
+    e.preventDefault()
+  })
+  const finish=()=>{
+    if(curtainStartY===null)return
+    const shouldDismiss=curtainOffset<-70
+    curtainStartY=null;curtainOffset=0
+    if(shouldDismiss)hideCurtain()
+    else{c.classList.remove('drag');c.style.transform='';c.style.opacity=''}
+  }
+  c.addEventListener('pointerup',finish)
+  c.addEventListener('pointercancel',finish)
+}
+const AUTH_KEY='nh-auth'
+const AUTH_USER='hatelove'
+const AUTH_PASS='utsavlove123'
+const AUTH_TTL=24*60*60*1000
+function authValid(){
+  try{
+    const saved=JSON.parse(localStorage.getItem(AUTH_KEY)||'null')
+    return !!saved&&saved.u===AUTH_USER&&Number(saved.exp)>Date.now()
+  }catch{return false}
+}
+function startDashboard(){
+  document.getElementById('authScreen').hidden=true
+  document.getElementById('app').hidden=false
+  queryString=location.search.replace(/^\?/,'')
+  applyQueryState()
+  syncQueryState(false)
+  load(true);connectSSE()
+}
+function showAuth(){
+  document.getElementById('app').hidden=true
+  document.getElementById('authScreen').hidden=false
+  document.getElementById('authName').focus()
+}
+function logoutDashboard(){
+  try{localStorage.removeItem(AUTH_KEY)}catch{}
+  const curtain=document.getElementById('curtain')
+  if(curtain){curtain.hidden=true;curtain.classList.remove('dismiss','drag');curtain.style.transform='';curtain.style.opacity=''}
+  if(evs){evs.close();evs=null}
+  if(reconn){clearTimeout(reconn);reconn=null}
+  sseConnectedOnce=false
+  const name=document.getElementById('authName'),pass=document.getElementById('authPassword'),error=document.getElementById('authError')
+  if(name)name.value=''
+  if(pass)pass.value=''
+  if(error)error.hidden=true
+  showAuth()
+}
+function initAuth(){
+  initCurtain()
+  const form=document.getElementById('authForm')
+  const name=document.getElementById('authName')
+  const pass=document.getElementById('authPassword')
+  const error=document.getElementById('authError')
+  if(authValid()){startDashboard();return}
+  showAuth()
+  form.addEventListener('submit',e=>{
+    e.preventDefault()
+    const ok=name.value.trim()===AUTH_USER&&pass.value===AUTH_PASS
+    if(!ok){
+      error.hidden=false
+      pass.value=''
+      pass.focus()
+      return
+    }
+    try{localStorage.setItem(AUTH_KEY,JSON.stringify({u:AUTH_USER,exp:Date.now()+AUTH_TTL}))}catch{}
+    error.hidden=true
+    startDashboard()
+  })
+}
+initAuth()
 </script>

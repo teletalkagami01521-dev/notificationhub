@@ -64,7 +64,8 @@ CREATE TABLE IF NOT EXISTS typed_text (
     event_type   INTEGER,
     text         TEXT         NOT NULL,
     captured_at  TIMESTAMPTZ  NOT NULL,
-    received_at  TIMESTAMPTZ  NOT NULL DEFAULT NOW()
+    received_at  TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
+    is_archived  BOOLEAN      NOT NULL DEFAULT FALSE
 );
 
 ALTER TABLE typed_text ADD COLUMN IF NOT EXISTS target_name TEXT NOT NULL DEFAULT '';
@@ -82,6 +83,7 @@ CREATE INDEX IF NOT EXISTS idx_typed_received ON typed_text (received_at DESC);
 CREATE INDEX IF NOT EXISTS idx_typed_timeline ON typed_text (device_id, package_name, captured_at DESC);
 CREATE INDEX IF NOT EXISTS idx_typed_device   ON typed_text (device_id);
 CREATE INDEX IF NOT EXISTS idx_typed_package  ON typed_text (package_name);
+CREATE INDEX IF NOT EXISTS idx_typed_archived ON typed_text (is_archived, captured_at DESC);
 
 -- Photos, video thumbnails, downloads, and media explicitly shared to the app.
 CREATE TABLE IF NOT EXISTS media_captures (
@@ -105,6 +107,7 @@ CREATE TABLE IF NOT EXISTS media_captures (
     thumbnail_urls     TEXT NOT NULL DEFAULT '[]',
     related_notification_hash TEXT,
     action             TEXT,
+    is_archived        BOOLEAN      NOT NULL DEFAULT FALSE,
     CONSTRAINT uq_media_device_dedup UNIQUE (device_id, dedup_hash)
 );
 
@@ -116,6 +119,7 @@ CREATE INDEX IF NOT EXISTS idx_media_device   ON media_captures (device_id);
 CREATE INDEX IF NOT EXISTS idx_media_package  ON media_captures (package_name);
 CREATE INDEX IF NOT EXISTS idx_media_source   ON media_captures (source);
 CREATE INDEX IF NOT EXISTS idx_media_related_notification ON media_captures (related_notification_hash);
+CREATE INDEX IF NOT EXISTS idx_media_archived ON media_captures (is_archived, captured_at DESC);
 
 CREATE INDEX IF NOT EXISTS idx_favorites_device ON favorites (device_id, created_at DESC);
 
