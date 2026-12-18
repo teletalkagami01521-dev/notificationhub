@@ -615,8 +615,9 @@ header{
   overflow-wrap:anywhere;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 .galtag.soft{background:rgba(59,130,246,.72)}
 .gvid{position:absolute;bottom:5px;left:5px;z-index:2;background:rgba(0,0,0,.68);color:#fff;border-radius:50px;padding:2px 6px;font-size:10px;font-weight:700;display:flex;align-items:center;gap:3px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
-.galframes{position:absolute;right:4px;bottom:4px;z-index:2;display:flex;gap:2px;max-width:72%}
-.galframes img{flex:1;width:0;height:24px;object-fit:cover;border-radius:3px;border:1px solid rgba(255,255,255,.28)}
+.galframes{position:absolute;right:4px;bottom:4px;z-index:2;display:flex;gap:2px;max-width:72%;overflow-x:auto;scrollbar-width:none;padding:2px;border-radius:5px;background:rgba(0,0,0,.28)}
+.galframes::-webkit-scrollbar{display:none}
+.galframes img{flex:0 0 30px;width:30px;height:24px;object-fit:cover;border-radius:3px;border:1px solid rgba(255,255,255,.28);cursor:pointer;touch-action:manipulation}
 .galchk{position:absolute;inset:0;background:rgba(59,130,246,.55);
   display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity .12s;z-index:1}
 .galthumb.on .galchk{opacity:1}
@@ -647,9 +648,18 @@ header{
   display:grid;place-items:center;cursor:pointer;z-index:5;touch-action:manipulation}
 .galview-prev{left:14px}
 .galview-next{right:14px}
+.galview-frames{position:absolute;bottom:48px;left:50%;transform:translateX(-50%);z-index:5;
+  display:flex;gap:6px;max-width:calc(100vw - 28px);overflow-x:auto;padding:6px;
+  background:rgba(0,0,0,.52);border-radius:10px;scrollbar-width:none}
+.galview-frames[hidden]{display:none}
+.galview-frames::-webkit-scrollbar{display:none}
+.galview-frame{width:46px;height:34px;flex:0 0 46px;object-fit:cover;border-radius:5px;
+  border:2px solid transparent;cursor:pointer;touch-action:manipulation}
+.galview-frame.on{border-color:var(--accent)}
 .galview-count{position:absolute;bottom:max(16px,env(safe-area-inset-bottom,16px));left:50%;
   transform:translateX(-50%);background:rgba(0,0,0,.6);color:#fff;border-radius:50px;
-  padding:5px 12px;font-size:12px;font-weight:700;z-index:5}
+  padding:5px 12px;font-size:12px;font-weight:700;z-index:5;
+  max-width:calc(100vw - 28px);text-align:center}
 .ib.on{color:var(--warn);background:var(--abg)}
 .favmark{color:var(--warn);font-size:12px;line-height:1;flex-shrink:0}
 .btarget{font-size:10px;font-weight:600;color:rgba(255,255,255,.75);background:rgba(0,0,0,.16);
@@ -698,6 +708,8 @@ header{
   .galact{width:30px;height:30px}
   .galtag{font-size:9px;padding:2px 6px}
   .galview-nav{width:48px;height:48px}
+  .galview-frame{width:40px;height:30px;flex-basis:40px}
+  .galview-frames{gap:4px;bottom:44px}
 }
 @media(max-width:360px){
   .galtag{font-size:8.5px;padding:2px 5px}
@@ -912,13 +924,14 @@ header{
   <button class="galview-close" onclick="closeGalview()">
     <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M3.72 3.72a.75.75 0 011.06 0L8 6.94l3.22-3.22a.75.75 0 111.06 1.06L9.06 8l3.22 3.22a.75.75 0 11-1.06 1.06L8 9.06l-3.22 3.22a.75.75 0 01-1.06-1.06L6.94 8 3.72 4.78a.75.75 0 010-1.06z"/></svg>
   </button>
-  <button class="galview-nav galview-prev" onclick="galViewStep(-1)" title="Previous">
+  <button class="galview-nav galview-prev" onclick="galViewStep(-1)" title="Previous frame">
     <svg width="20" height="20" viewBox="0 0 16 16" fill="currentColor"><path d="M10.07 3.28a.75.75 0 010 1.06L6.41 8l3.66 3.66a.75.75 0 11-1.06 1.06L4.59 8l4.42-4.72a.75.75 0 011.06 0z"/></svg>
   </button>
   <img id="galviewImg" src="" alt="">
-  <button class="galview-nav galview-next" onclick="galViewStep(1)" title="Next">
-    <svg width="20" height="20" viewBox="0 0 16 16" fill="currentColor"><path d="M5.93 3.28a.75.75 0 011.06 0L11.41 8l-4.42 4.72a.75.75 0 11-1.06-1.06L9.59 8 5.93 4.34a.75.75 0 010-1.06z"/></svg>
+  <button class="galview-nav galview-next" onclick="galViewStep(1)" title="Next frame">
+    <svg width="20" height="20" viewBox="0 0 16 16" fill="currentColor"><path d="M5.93 3.28a.75.75 0 011.06 0L11.41 8l-4.42 4.72a.75.75 0 11-1.06 1.06L9.59 8 5.93 4.34a.75.75 0 010-1.06z"/></svg>
   </button>
+  <div class="galview-frames" id="galviewFrames" hidden></div>
   <span class="galview-count" id="galviewCount"></span>
 </div>
 
@@ -1167,6 +1180,7 @@ const dayKeyFmt=new Intl.DateTimeFormat('en-CA',{timeZone:TZ,year:'numeric',mont
 function fmtGmt6(iso){if(!iso)return'';const d=new Date(iso);if(isNaN(d))return'';return dtfGmt6.format(d)}
 function timeLabel(iso){const abs=fmtGmt6(iso);return abs?`${relTime(iso)} · ${abs}`:relTime(iso)}
 function fmtDuration(ms){const s=Math.floor((Number(ms)||0)/1000);return s>0?`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`:'video'}
+function mediaFrames(n){const frames=(n?.thumbnails||[]).filter(Boolean);return frames.length?frames:(n?.image_url?[n.image_url]:[])}
 function dayKey(iso){const d=new Date(iso);return isNaN(d)?'':dayKeyFmt.format(d)}
 function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
 function imgUrl(u){return !u?'' : (u.startsWith('http')?u:`${SERVER}${u}?token=${encodeURIComponent(token)}`)}
@@ -2519,8 +2533,8 @@ function galCardHtml(n,ratio){
   const sel=galSelected.has(n._uid)
   const badge=video?`<span class="gvid">▶ ${fmtDuration(n.durationMs)}</span>`:''
   const tags=`<div class="galtags"><span class="galtag">${esc(label)}</span><span class="galtag soft">${esc(kind)}</span></div>`
-  const frames=(n.thumbnails?.length?n.thumbnails:[n.image_url]).filter(Boolean).slice(0,8)
-  const strip=video&&frames.length>1?`<div class="galframes">${frames.map((u,fi)=>`<img src="${esc(imgUrl(u))}" loading="lazy" alt="" ondblclick="event.stopPropagation();openGalview('${n._uid}',${fi})">`).join('')}</div>`:''
+  const frames=mediaFrames(n)
+  const strip=video&&frames.length>1?`<div class="galframes">${frames.map((u,fi)=>`<img src="${esc(imgUrl(u))}" loading="lazy" alt="" title="Frame ${fi+1}/${frames.length}" onclick="event.stopPropagation();openGalview('${n._uid}',${fi})">`).join('')}</div>`:''
   return`<div class="galthumb${sel?' on':''}" data-uid="${n._uid}" onclick="toggleGalSel('${n._uid}')" ondblclick="event.stopPropagation();openGalview('${n._uid}',0)">
     <div class="galmedia" style="--gal-ratio:${ratio.toFixed(3)}">
       <img src="${src}" loading="lazy" alt="">
@@ -2644,28 +2658,40 @@ async function deleteGalSelected(){
     document.getElementById('galDelbtn').disabled=true
   }catch{alert('Archive failed')}
 }
-let galViewIndex=0
-function showGalView(frame=0){
+let galViewIndex=0,galViewFrame=0
+function showGalView(frame=galViewFrame){
   const n=galImages[galViewIndex]
   if(!n)return
-  const frames=n.thumbnails?.length?n.thumbnails:[n.image_url]
-  const src=frames[Math.min(frame,frames.length-1)]||n.image_url
-  document.getElementById('galviewImg').src=imgUrl(src)
-  document.getElementById('galviewCount').textContent=`${galViewIndex+1} / ${galImages.length}`
+  const frames=mediaFrames(n)
+  if(!frames.length)return
+  galViewFrame=Math.max(0,Math.min(Number(frame)||0,frames.length-1))
+  document.getElementById('galviewImg').src=imgUrl(frames[galViewFrame])
+  const multi=frames.length>1
+  document.getElementById('galviewCount').textContent=multi
+    ?`frame ${galViewFrame+1}/${frames.length} · item ${galViewIndex+1}/${galImages.length}`
+    :`${galViewIndex+1} / ${galImages.length}`
+  const rail=document.getElementById('galviewFrames')
+  rail.hidden=!multi
+  if(multi)rail.innerHTML=frames.map((u,fi)=>`<img class="galview-frame${fi===galViewFrame?' on':''}" src="${esc(imgUrl(u))}" loading="lazy" alt="Frame ${fi+1}" title="Frame ${fi+1}" onclick="galViewFramePick(${fi})">`).join('')
 }
+function galViewFramePick(i){showGalView(i)}
 function openGalview(uid,frame=0){
   const idx=galImages.findIndex(x=>x._uid===uid)
   if(idx<0)return
-  galViewIndex=idx
+  galViewIndex=idx;galViewFrame=frame
   document.getElementById('galview').hidden=false
   showGalView(frame)
 }
 function galViewStep(delta){
   if(!galImages.length)return
-  galViewIndex=(galViewIndex+delta+galImages.length)%galImages.length
-  showGalView(0)
+  const frames=mediaFrames(galImages[galViewIndex])
+  const next=galViewFrame+delta
+  if(next>=frames.length){galViewIndex=(galViewIndex+1)%galImages.length;galViewFrame=0}
+  else if(next<0){galViewIndex=(galViewIndex-1+galImages.length)%galImages.length;galViewFrame=Math.max(0,mediaFrames(galImages[galViewIndex]).length-1)}
+  else galViewFrame=next
+  showGalView(galViewFrame)
 }
-function closeGalview(){document.getElementById('galview').hidden=true;document.getElementById('galviewImg').src=''}
+function closeGalview(){document.getElementById('galview').hidden=true;document.getElementById('galviewImg').src='';document.getElementById('galviewFrames').innerHTML='';galViewFrame=0}
 document.addEventListener('keydown',e=>{
   const ds=document.getElementById('deviceStatusModal')
   if(ds&&!ds.hidden){if(e.key==='Escape')closeDeviceStatus();return}

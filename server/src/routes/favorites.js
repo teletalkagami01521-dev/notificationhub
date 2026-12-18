@@ -6,13 +6,13 @@ const KEYS = new Set(['n', 't', 'm'])
 
 function mediaUrls(row) {
     const urls = []
-    if (row.media_url) urls.push(row.media_url)
     try {
         const parsed = JSON.parse(row.thumbnail_urls || '[]')
         if (Array.isArray(parsed)) parsed.forEach(url => {
-            if (typeof url === 'string' && !urls.includes(url)) urls.push(url)
+            if (typeof url === 'string' && url) urls.push(url)
         })
     } catch {}
+    if (!urls.length && row.media_url) urls.push(row.media_url)
     return urls
 }
 
