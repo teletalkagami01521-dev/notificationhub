@@ -215,6 +215,7 @@ router.get('/', async (req, res) => {
     const page    = Math.max(1, parseInt(req.query.page ?? '1'))
     const limit   = Math.min(100, Math.max(1, parseInt(req.query.limit ?? '50')))
     const before  = req.query.before || null
+    const beforeId = req.query.beforeId || '0'
     const offset  = before ? 0 : (page - 1) * limit
     const device  = req.query.device  || null
     const pkg     = req.query.package || null
@@ -225,11 +226,6 @@ router.get('/', async (req, res) => {
 
     const conditions = [archived ? 'n.is_archived = TRUE' : 'n.is_archived = FALSE']
     const params = []
-
-    if (before) {
-        params.push(before)
-        conditions.push(`n.posted_at < date_trunc('minute', $${params.length}::timestamptz)`)
-    }
 
     if (device) {
         params.push(device)
@@ -247,7 +243,14 @@ router.get('/', async (req, res) => {
         conditions.push('n.is_read = FALSE')
     }
 
-    const where = conditions.join(' AND ')
+    const ci = params.length + 1
+    const cursorCond = before
+        ? `(${raw ? 'n' : 'g'}.posted_at, ${raw ? 'n' : 'g'}.id) < ($${ci}::timestamptz, $${ci + 1}::bigint)`
+        : ''
+    const cursorParams = before ? [before, beforeId] : []
+    const limitParam = params.length + cursorParams.length + 1
+    const offsetParam = limitParam + 1
+    const where = conditions.join(' AND ') + (raw && cursorCond ? ` AND ${cursorCond}` : '')
     const groupExpressions = `date_trunc('minute', f.posted_at), f.device_id, f.package_name,
         COALESCE(f.app_label, ''), COALESCE(f.title, ''), COALESCE(f.text_body, ''),
         COALESCE(f.big_text, ''), COALESCE(f.sub_text, ''), COALESCE(f.sender_name, ''),
@@ -275,8 +278,8 @@ router.get('/', async (req, res) => {
                       ORDER BY captured_at ASC, id ASC LIMIT 1
                   ) rm ON TRUE
                   WHERE ${where}
-                  ORDER BY n.posted_at DESC, n.received_at DESC
-                  LIMIT $${params.length + 1} OFFSET $${params.length + 2}`
+                   ORDER BY n.posted_at DESC, n.id DESC
+                   LIMIT $${limitParam} OFFSET $${offsetParam}`
             countSql = `SELECT COUNT(*) FROM notifications n WHERE ${where}`
         } else {
             dataSql = `WITH filtered AS (
@@ -316,19 +319,22 @@ router.get('/', async (req, res) => {
                            WHERE related_notification_hash = ANY(r.repeat_hashes)
                            ORDER BY captured_at ASC, id ASC LIMIT 1
                        ) rm ON TRUE
-                       ORDER BY r.posted_at DESC, r.received_at DESC
-                       LIMIT $${params.length + 1} OFFSET $${params.length + 2}`
+                        ${cursorCond ? `WHERE (r.posted_at, r.id) < ($${ci}::timestamptz, $${ci + 1}::bigint)` : ''}
+                        ORDER BY r.posted_at DESC, r.id DESC
+                        LIMIT $${limitParam} OFFSET $${offsetParam}`
             countSql = `WITH filtered AS (
                           SELECT n.* FROM notifications n WHERE ${where}
                         ), groups AS (
-                           SELECT 1 FROM filtered f GROUP BY ${groupExpressions}
+                           SELECT (ARRAY_AGG(id ORDER BY posted_at DESC, received_at DESC, id DESC))[1] AS id,
+                                  MAX(posted_at) AS posted_at
+                           FROM filtered f GROUP BY ${groupExpressions}
                          )
-                        SELECT COUNT(*) FROM groups`
+                         SELECT COUNT(*) FROM groups g${cursorCond ? ` WHERE ${cursorCond}` : ''}`
         }
 
         const [dataResult, countResult] = await Promise.all([
-            db.query(dataSql, [...params, limit, offset]),
-            db.query(countSql, params)
+            db.query(dataSql, [...params, ...cursorParams, limit, offset]),
+            db.query(countSql, [...params, ...cursorParams])
         ])
 
         const total = parseInt(countResult.rows[0].count)

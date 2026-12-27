@@ -151,6 +151,7 @@ router.get('/', async (req, res) => {
     const page = Math.max(1, parseInt(req.query.page ?? '1'))
     const limit = Math.min(100, Math.max(1, parseInt(req.query.limit ?? '50')))
     const before = req.query.before || null
+    const beforeId = req.query.beforeId || '0'
     const offset = before ? 0 : (page - 1) * limit
     const device = req.query.device || null
     const pkg = req.query.package || null
@@ -164,8 +165,8 @@ router.get('/', async (req, res) => {
     const params = []
 
     if (before) {
-        params.push(before)
-        conditions.push(`captured_at < date_trunc('minute', $${params.length}::timestamptz)`)
+        params.push(before, beforeId)
+        conditions.push(`(captured_at, id) < ($${params.length - 1}::timestamptz, $${params.length}::bigint)`)
     }
 
     if (device) {
@@ -204,7 +205,7 @@ router.get('/', async (req, res) => {
 
                  FROM media_captures
                  ${where}
-                 ORDER BY captured_at DESC, received_at DESC
+                 ORDER BY captured_at DESC, id DESC
                  LIMIT $${params.length + 1} OFFSET $${params.length + 2}`,
                 [...params, limit, offset]
             ),
