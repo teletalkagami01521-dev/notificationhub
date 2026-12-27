@@ -925,7 +925,8 @@ header{
   <div class="galselbar" id="galSelbar" hidden>
     <button class="galsb-cancel nosel" onclick="toggleGalSelect()">Cancel</button>
     <span class="galsb-info nosel" id="galSelInfo">Select items</span>
-    <button class="galsb-all nosel" id="galSelAllbtn" onclick="toggleGalAll()">All</button>
+    <button class="galsb-all nosel" id="galSelAllbtn" onclick="toggleGalAll()">All shown</button>
+    <button class="galsb-all nosel" onclick="downloadGalAll()" title="Download every media item from database">All DB ↓</button>
     <button class="galsb-dl nosel" id="galDlbtn" onclick="downloadGalSelected()" disabled>Download</button>
     <button class="gal-delbtn nosel" id="galDelbtn" onclick="deleteGalSelected()" disabled>Archive</button>
   </div>
@@ -1786,7 +1787,7 @@ async function load(reset=false){
     extra.forEach(n=>{if(n._kind==='m')attachRelatedMedia(n)})
     const incoming=[...rows,...extra]
     const seen=new Set(notifs.map(x=>x._uid))
-    const fresh=incoming.filter(n=>!seen.has(n._uid)&&!seen.add(n._uid))
+    const fresh=incoming.filter(n=>{if(seen.has(n._uid))return false;seen.add(n._uid);return true})
     notifs=reset?fresh:[...notifs,...fresh]
     const cn=cursorFor(incoming,'n'),ct=cursorFor(incoming,'t'),cm=cursorFor(incoming,'m')
     if(cn)feedCursors.notif=cn
@@ -2471,12 +2472,13 @@ const GAL_PAGE_SIZE=36
 let galImages=[],galSelected=new Set(),galPage=1,galHasMore=false,galLoading=false,galToken=0,galLastCols=0,galResizeT=0
 let galSelectMode=false,galHasMoreNotif=false,galHasMoreMedia=false
 const galCursors={notif:null,media:null}
+let galTotalCount=null
 function resetGalleryState(){
   galImages=[];galSelected.clear();galPage=1;galHasMore=false;galHasMoreNotif=false;galHasMoreMedia=false
-  galLoading=false;galSelectMode=false;galCursors.notif=null;galCursors.media=null
+  galLoading=false;galSelectMode=false;galCursors.notif=null;galCursors.media=null;galTotalCount=null
   document.getElementById('galSelbar').hidden=true
   document.getElementById('galSelbtn').textContent='Select'
-  updateGalSelUI()
+  updateGalSelUI();updateGalAllBtn()
 }
 async function openGallery(sync=true){
   const sc=document.getElementById('galScroll')
@@ -2530,6 +2532,8 @@ async function loadGalleryPage(token=galToken){
     galImages.sort((a,b)=>new Date(itemTime(b))-new Date(itemTime(a)))
     galPage++
     renderGallery()
+    updateGalAllBtn()
+    if(galTotalCount===null)fetchGalTotalCount()
   }catch(e){
     if(token===galToken&&galPage===1){sc.className='gal-empty';sc.textContent='Failed to load media'}
     galHasMore=false
@@ -2569,6 +2573,24 @@ function galRatioNum(n){
 function galColumnCount(){
   const w=window.innerWidth||document.documentElement.clientWidth||1
   return w<=600?2:w<=900?3:4
+}
+async function fetchGalTotalCount(){
+  const token=galToken
+  try{
+    const p=new URLSearchParams({limit:1,page:1});if(deviceFilter)p.set('device',deviceFilter)
+    const [nr,mr]=await Promise.all([fetch(`${SERVER}/api/notifications?${p}`,{headers:hdrs()}),fetch(`${SERVER}/api/media?${p}`,{headers:hdrs()})])
+    if(token!==galToken)return
+    let total=0
+    if(nr.ok){const j=await nr.json();total+=Number(j.pagination?.total||0)}
+    if(mr.ok){const j=await mr.json();total+=Number(j.pagination?.total||0)}
+    galTotalCount=total;updateGalAllBtn()
+  }catch{}
+}
+function updateGalAllBtn(){
+  const btn=document.getElementById('galAllDlbtn');if(!btn)return
+  const count=galTotalCount??galImages.length
+  btn.textContent=galHasMore&&galTotalCount?`Download all (${galTotalCount}+)`:`Download all (${galImages.length})`
+  btn.disabled=count===0&&galImages.length===0
 }
 function galCardHtml(n,ratio){
   const label=prettyApp(n.package_name,n.app_label)
@@ -2681,7 +2703,7 @@ function buildZip(files){
   return new Blob([...parts,...central,end],{type:'application/zip'})
 }
 async function downloadGalItems(items,label){
-  if(!items.length)return
+  if(!items.length){dvToast('No media to download');return}
   dvToast(`Preparing ${items.length} ${label}…`)
   const files=[],used=new Set(),failed=[]
   for(const n of items){
@@ -2689,10 +2711,12 @@ async function downloadGalItems(items,label){
     try{
       const res=await fetch(imgUrl(n.image_url))
       if(!res.ok)throw new Error(`HTTP ${res.status}`)
+      const buf=await res.arrayBuffer()
+      if(!buf||!buf.byteLength)throw new Error('empty')
       let name=galleryFilename(n)
       if(used.has(name))name=name.replace(/(\.[A-Za-z0-9]+)$/,`_${n._uid}$1`)
       used.add(name)
-      files.push({name,data:new Uint8Array(await res.blob())})
+      files.push({name,data:new Uint8Array(buf)})
     }catch{failed.push(n)}
   }
   if(files.length){
@@ -2705,7 +2729,39 @@ function saveGalItem(uid){return downloadGalItems([galImages.find(x=>x._uid===ui
 function downloadGalSelected(){
   downloadGalItems([...galSelected].map(uid=>galImages.find(x=>x._uid===uid)).filter(Boolean),'selected item')
 }
-function downloadGalAll(){downloadGalItems(galImages,'item')}
+async function fetchAllGalItems(){
+  const np=new URLSearchParams({limit:100,page:1}),mp=new URLSearchParams({limit:100,page:1})
+  if(deviceFilter){np.set('device',deviceFilter);mp.set('device',deviceFilter)}
+  const out=[],seen=new Set();let nMore=true,mMore=true,guard=0
+  while((nMore||mMore)&&guard++<200){
+    const jobs=[]
+    if(nMore)jobs.push(fetch(`${SERVER}/api/notifications?${np}`,{headers:hdrs()}).then(r=>r.ok?r.json():null).then(j=>{
+      if(!j){nMore=false;return}
+      for(const n of (j.data||[]).map(normNotif))if(n.image_url&&!seen.has(n._uid)){seen.add(n._uid);out.push(n)}
+      nMore=Boolean(j.pagination?.hasMore);np.set('page',String((j.pagination?.page||1)+1))
+    }).catch(()=>{nMore=false}))
+    if(mMore)jobs.push(fetch(`${SERVER}/api/media?${mp}`,{headers:hdrs()}).then(r=>r.ok?r.json():null).then(j=>{
+      if(!j){mMore=false;return}
+      for(const n of (j.data||[]).map(normMedia))if(n.media_url&&!seen.has(n._uid)){seen.add(n._uid);out.push(n)}
+      mMore=Boolean(j.pagination?.hasMore);mp.set('page',String((j.pagination?.page||1)+1))
+    }).catch(()=>{mMore=false}))
+    await Promise.all(jobs)
+  }
+  out.sort((a,b)=>new Date(itemTime(b))-new Date(itemTime(a)))
+  return out
+}
+async function downloadGalAll(){
+  const btn=document.getElementById('galAllDlbtn')
+  if(btn)btn.disabled=true
+  try{
+    const total=galTotalCount??galImages.length
+    if(total>500&&!confirm(`Download ${total}+ media items? This may take a while and use a lot of data.`))return
+    dvToast('Fetching full media list…')
+    const all=await fetchAllGalItems()
+    if(!all.length){dvToast('No media to download');return}
+    await downloadGalItems(all,'item')
+  }finally{if(btn)btn.disabled=false;updateGalAllBtn()}
+}
 async function deleteGalItem(uid){
   if(favoriteGuard(uid))return
   const n=galImages.find(x=>x._uid===uid)

@@ -1,4 +1,4 @@
-const CACHE = 'nh-v8'
+const CACHE = 'nh-v9'
 const STATIC = ['/', '/index.html', '/icon.svg', '/manifest.json']
 
 self.addEventListener('install', e => {
