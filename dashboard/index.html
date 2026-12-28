@@ -2523,7 +2523,7 @@ async function loadGalleryPage(token=galToken){
       const rows=(mj.data||[]).map(normMedia)
       const c=cursorFor(rows,'m');if(c)galCursors.media=c
       galHasMoreMedia=Boolean(mj.pagination?.hasMore)
-      incoming.push(...rows.filter(m=>m.media_url))
+      incoming.push(...rows.filter(m=>m.image_url))
     }
     galHasMore=galHasMoreNotif||galHasMoreMedia
     if(!okCount){if(galPage===1){sc.className='gal-empty';sc.textContent='Failed to load media'};galHasMore=false;return}
@@ -2742,7 +2742,7 @@ async function fetchAllGalItems(){
     }).catch(()=>{nMore=false}))
     if(mMore)jobs.push(fetch(`${SERVER}/api/media?${mp}`,{headers:hdrs()}).then(r=>r.ok?r.json():null).then(j=>{
       if(!j){mMore=false;return}
-      for(const n of (j.data||[]).map(normMedia))if(n.media_url&&!seen.has(n._uid)){seen.add(n._uid);out.push(n)}
+      for(const n of (j.data||[]).map(normMedia))if(n.image_url&&!seen.has(n._uid)){seen.add(n._uid);out.push(n)}
       mMore=Boolean(j.pagination?.hasMore);mp.set('page',String((j.pagination?.page||1)+1))
     }).catch(()=>{mMore=false}))
     await Promise.all(jobs)
