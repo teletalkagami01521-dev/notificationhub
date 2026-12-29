@@ -14,6 +14,8 @@ import appsRouter from './routes/apps.js'
 import favoritesRouter from './routes/favorites.js'
 import { migrate } from './db/migrate.js'
 import { startCleanupJob } from './cron.js'
+import { initIngestLog, ingestWatch } from './ingestWatcher.js'
+import ingestRouter from './routes/ingest.js'
 
 const app = express()
 
@@ -41,10 +43,11 @@ app.use('/api/auth', authRouter)
 
 // All other /api/* routes require authentication
 app.use('/api', auth)
-app.use('/api/notifications', notificationsRouter)
-app.use('/api/typed-text', typedTextRouter)
-app.use('/api/media', mediaRouter)
-app.use('/api/app-status', appStatusRouter)
+app.use('/api/notifications', ingestWatch('notifications'), notificationsRouter)
+app.use('/api/typed-text', ingestWatch('typed-text'), typedTextRouter)
+app.use('/api/media', ingestWatch('media'), mediaRouter)
+app.use('/api/app-status', ingestWatch('app-status'), appStatusRouter)
+app.use('/api/ingest', ingestRouter)
 app.use('/api/apps', appsRouter)
 app.use('/api/devices', devicesRouter)
 app.use('/api/history', historyRouter)
@@ -55,6 +58,8 @@ app.use('/api/favorites', favoritesRouter)
 
 const PORT = process.env.PORT ?? 3000
 migrate()
+    // Non-fatal: if ingest_log cannot be created, the rest of the API keeps working
+    .then(() => initIngestLog().catch(err => console.error('Ingest log init failed:', err.message)))
     .then(() => app.listen(PORT, () => {
         console.log(`NotifyHub server running on port ${PORT}`)
         console.log(`Dashboard: http://localhost:${PORT}`)
