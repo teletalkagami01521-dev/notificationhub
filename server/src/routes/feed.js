@@ -225,10 +225,13 @@ router.get('/', async (req, res) => {
             ? { ts: new Date(tsMs(last.ts)).toISOString(), id: String(last.id), kind: last.kind }
             : null
 
+        // Every row carries the sort key the merge actually used, so the
+        // ordering is verifiable from the payload alone.
         const data = page.map(it => {
-            if (it.kind === 'n') return { ...notifPublicRow(it.row), kind: 'n' }
-            if (it.kind === 'm') return { ...mediaPublicRow(it.row), kind: 'm' }
-            return { ...it.row, kind: 't' }
+            const base = it.kind === 'n' ? notifPublicRow(it.row)
+                : it.kind === 'm' ? mediaPublicRow(it.row)
+                : it.row
+            return { ...base, kind: it.kind, ts: new Date(tsMs(it.ts)).toISOString() }
         })
 
         return res.json({ data, pagination: { limit, hasMore, cursor } })
