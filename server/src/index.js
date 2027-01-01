@@ -12,6 +12,7 @@ import mediaRouter from './routes/media.js'
 import appStatusRouter from './routes/appStatus.js'
 import appsRouter from './routes/apps.js'
 import favoritesRouter from './routes/favorites.js'
+import feedRouter from './routes/feed.js'
 import { migrate } from './db/migrate.js'
 import { startCleanupJob } from './cron.js'
 import { initIngestLog, ingestWatch } from './ingestWatcher.js'
@@ -52,6 +53,7 @@ app.use('/api/apps', appsRouter)
 app.use('/api/devices', devicesRouter)
 app.use('/api/history', historyRouter)
 app.use('/api/favorites', favoritesRouter)
+app.use('/api/feed', feedRouter)
 
 // Auto-delete disabled — use manual delete from dashboard
 // startCleanupJob()

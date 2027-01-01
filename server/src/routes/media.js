@@ -26,7 +26,7 @@ function storedUrls(row) {
     return urls
 }
 
-function publicRow(row) {
+export function publicRow(row) {
     const { thumbnail_urls: thumbnailUrls, ...rest } = row
     const urls = storedUrls(row)
     return {

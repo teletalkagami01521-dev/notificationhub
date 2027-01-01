@@ -94,7 +94,7 @@ async function hasEarlierSameMinuteDuplicate(row) {
 
 // Never expose the raw Cloudinary URL to clients. Images are served through the
 // authenticated proxy at /api/notifications/:id/image instead.
-function publicRow(r) {
+export function publicRow(r) {
     let relatedThumbnails = []
     try {
         const parsed = JSON.parse(r.related_media_thumbnails || '[]')

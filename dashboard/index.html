@@ -1277,6 +1277,7 @@ function mediaAction(n){
   }
 }
 function sortItems(){notifs.sort((a,b)=>new Date(itemTime(b))-new Date(itemTime(a)))}
+// Oldest item of a given kind in a batch — used by the gallery's own paging.
 function cursorFor(list,kind){
   let best=null
   for(const n of list){
@@ -1291,7 +1292,7 @@ function cursorFor(list,kind){
 // ── State ─────────────────────────────────────
 let notifs=[],appFilter=null,searchQ='',timeFilter='all',unreadOnly=false,typedOnly=false
 let page=1,totalCount=0,hasMore=false,newPending=0
-const feedCursors={notif:null,text:null,media:null}
+let feedCursor=null
 let appCounts={},selectMode=false,selectedIds=new Set()
 let currentGroups=[],userToggledDays=new Set(),expandedGroups=new Set()
 let activeTab='all'
@@ -1299,8 +1300,7 @@ let savedItems=[],favorites=new Set(),savedMode=false,archiveMode=false,lastRowT
 let loadingMore=false,scrollToBottom=true,topObserver=null
 let loading=false,loadToken=0,sseGapMarker=''
 let pendingRelatedMedia=new Map()
-let hasMoreNotif=false,hasMoreText=false,hasMoreMedia=false
-const PAGE_LIMITS={notif:50,text:50,media:25}
+const PAGE_LIMITS={feed:100}
 let devices=[],deviceFilter=null,defaultDevice=null
 try{const d=localStorage.getItem('nh-device');if(d){deviceFilter=d;defaultDevice=d}}catch{}
 const QUERY_TIMES=new Set(['all','1h','2h','6h','12h','today','earlier'])
@@ -1742,9 +1742,18 @@ function rebuildAppCounts(){
 }
 
 // ── Load ──────────────────────────────────────
+// One request per page. /api/feed returns the newest rows of notifications,
+// typed text and media merged in true time order behind a single cursor, so
+// every page is contiguous — paginating the three tables separately gave each
+// stream a different time depth and left holes in the merged timeline.
+function normFeedRow(row){
+  if(row.kind==='t')return normText(row)
+  if(row.kind==='m')return normMedia(row)
+  return normNotif(row)
+}
 async function load(reset=false){
   if(reset&&loading&&!loadingMore)return
-  if(reset){page=1;notifs=[];feedCursors.notif=feedCursors.text=feedCursors.media=null}
+  if(reset){page=1;notifs=[];feedCursor=null}
   const token=++loadToken
   const showSpinner=reset&&!loadingMore
   const refreshBtn=document.getElementById('refreshBtn')
@@ -1754,45 +1763,29 @@ async function load(reset=false){
     if(feed)feed.innerHTML=`<div class="top-loading"><div class="tl-spin"></div></div>`
     refreshBtn?.classList.add('busy')
   }
-  const p=new URLSearchParams({page:1,limit:PAGE_LIMITS.notif})
-  const tp=new URLSearchParams({limit:PAGE_LIMITS.text,offset:0})
-  const mp=new URLSearchParams({page:1,limit:PAGE_LIMITS.media})
-  if(!reset){
-    for(const [q,c] of [[p,feedCursors.notif],[tp,feedCursors.text],[mp,feedCursors.media]]){
-      if(c){q.set('before',c.ts);q.set('beforeId',c.id)}
-    }
+  const q=new URLSearchParams({limit:PAGE_LIMITS.feed})
+  if(!reset&&feedCursor){
+    q.set('before',feedCursor.ts)
+    q.set('beforeId',feedCursor.id)
+    q.set('beforeKind',feedCursor.kind)
   }
-  for(const q of [p,tp,mp]){
-    if(appFilter)q.set('package',appFilter)
-    if(searchQ)q.set('search',searchQ)
-    if(deviceFilter)q.set('device',deviceFilter)
-    if(archiveMode)q.set('archived','true')
-  }
+  if(appFilter)q.set('package',appFilter)
+  if(searchQ)q.set('search',searchQ)
+  if(deviceFilter)q.set('device',deviceFilter)
+  if(archiveMode)q.set('archived','true')
   try{
-    const [res,tr,mr]=await Promise.all([
-      fetch(`${SERVER}/api/notifications?${p}`,{headers:hdrs()}),
-      fetch(`${SERVER}/api/typed-text?${tp}`,{headers:hdrs()}),
-      fetch(`${SERVER}/api/media?${mp}`,{headers:hdrs()})
-    ])
+    const res=await fetch(`${SERVER}/api/feed?${q}`,{headers:hdrs()})
     if(res.status===401){location.reload();return}
-    const json=await res.json(),rows=(json.data||[]).map(normNotif)
-    const tj=tr.ok?await tr.json():{data:[]}
-    const mj=mr.ok?await mr.json():{data:[]}
+    const json=await res.json()
     if(token!==loadToken)return
-    hasMoreNotif=json.pagination?.hasMore??false
-    hasMoreText=tj.pagination?.hasMore??false
-    hasMoreMedia=mj.pagination?.hasMore??false
-    hasMore=hasMoreNotif||hasMoreText||hasMoreMedia
-    const extra=[...(tj.data||[]).map(normText),...(mj.data||[]).map(normMedia)]
-    extra.forEach(n=>{if(n._kind==='m')attachRelatedMedia(n)})
-    const incoming=[...rows,...extra]
+    hasMore=json.pagination?.hasMore??false
+    const incoming=(json.data||[]).map(normFeedRow)
+    incoming.forEach(n=>{if(n._kind==='m')attachRelatedMedia(n)})
     const seen=new Set(notifs.map(x=>x._uid))
     const fresh=incoming.filter(n=>{if(seen.has(n._uid))return false;seen.add(n._uid);return true})
     notifs=reset?fresh:[...notifs,...fresh]
-    const cn=cursorFor(incoming,'n'),ct=cursorFor(incoming,'t'),cm=cursorFor(incoming,'m')
-    if(cn)feedCursors.notif=cn
-    if(ct)feedCursors.text=ct
-    if(cm)feedCursors.media=cm
+    const cur=json.pagination?.cursor
+    if(cur)feedCursor=cur
     if(reset&&!devices.length)loadDevices() // first load: fetch device list
     sortItems()
     totalCount=json.pagination?.total??notifs.length
@@ -1912,7 +1905,7 @@ async function clearAllHistory(){
     const j=await res.json().catch(()=>({}))
     if(!res.ok) throw new Error(j.error||`HTTP ${res.status}`)
     notifs=[];savedItems=[];favorites.clear();appCounts={};page=1;totalCount=0;hasMore=false;selectedIds.clear();selectMode=false;newPending=0
-    feedCursors.notif=feedCursors.text=feedCursors.media=null
+    feedCursor=null
     const nb=document.getElementById('nb');if(nb)nb.hidden=true
     document.getElementById('feed').classList.remove('sel')
     document.getElementById('selbar').classList.remove('show')
